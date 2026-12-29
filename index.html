@@ -1,0 +1,1523 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Noche de discoteca</title>
+<meta name="description" content="¿Aguantará Pauli hasta el cierre?">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#120a1f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Noche de discoteca">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Noche de discoteca">
+<meta property="og:description" content="¿Aguantará Pauli hasta el cierre?">
+<meta property="og:url" content="https://superb-chebakia-43f676.netlify.app/">
+<meta property="og:image" content="https://superb-chebakia-43f676.netlify.app/vista-previa.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icono-512.png">
+<link rel="apple-touch-icon" href="icono-180.png">
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; overflow: hidden; background: #120a1f; color: #fff;
+    font-family: ui-rounded, "SF Pro Rounded", "Nunito", system-ui, sans-serif;
+    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; overscroll-behavior: none; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; display: block; }
+  #hud { position: fixed; inset: 0; pointer-events: none;
+    padding: calc(12px + env(safe-area-inset-top)) 14px 0; display: none; }
+  #hud .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .bar { height: 14px; border-radius: 7px; background: #0009; overflow: hidden; flex: 1; max-width: 220px; }
+  .bar i { display: block; height: 100%; width: 100%; border-radius: 7px; background: #ff4f79; }
+  #clock { font-size: 24px; font-weight: 800; font-variant-numeric: tabular-nums; text-shadow: 0 2px 6px #000; }
+  #kills { font-weight: 700; text-shadow: 0 2px 6px #000; min-width: 70px; text-align: right; }
+  #tipsy { margin-top: 8px; font-size: 18px; height: 24px; }
+  #toast { position: absolute; top: 24%; left: 16px; right: 16px; text-align: center; font-size: 21px; font-weight: 800;
+    text-shadow: 0 2px 8px #000; opacity: 0; transition: opacity .3s; }
+  #screen { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 16px; padding: 24px; text-align: center; background: #120a1fd9; }
+  #screen h1 { font-size: clamp(32px, 10vw, 56px); line-height: 1.05; font-weight: 900; color: #ffd23f; }
+  #face { width: min(200px, 26vh); height: auto; aspect-ratio: 1; position: static; flex: none; display: none; touch-action: auto; }
+  @media (max-height: 760px) { #screen.portrait { padding-bottom: calc(104px + env(safe-area-inset-bottom)); } #face { width: 110px; } }
+  #screen p { max-width: 340px; font-size: 17px; line-height: 1.45; white-space: pre-line; }
+  @media (max-height: 640px) { #screen.portrait { gap: 10px; padding-top: 12px; } #screen.portrait #face { width: 50px; } #screen.portrait h1 { font-size: 28px; } #screen.portrait p { font-size: 15px; line-height: 1.4; } }
+  #buttons { display: flex; flex-direction: column; align-items: center; gap: 12px; width: 100%; max-width: 340px; margin-top: 8px; }
+  #screen button { font: inherit; font-size: 20px; font-weight: 800; color: #120a1f; background: #ffd23f; border: 0;
+    border-radius: 999px; padding: 14px 36px; cursor: pointer; touch-action: manipulation; }
+  #screen button.quiet { background: none; color: #ffffffcc; font-size: 16px; padding: 10px 24px; }
+  #screen button.card { width: 100%; display: flex; align-items: center; gap: 14px; text-align: left; padding: 14px 18px;
+    border-radius: 18px; background: #3d1f4d; color: #fff; border: 2px solid #ff8a2b; font-size: 15px; font-weight: 500; }
+  #screen button.card b { display: block; font-size: 19px; color: #ffd23f; }
+  #screen button.card.picked { background: #6d2c74; border-color: #ffd23f; box-shadow: 0 0 0 3px #ffd23f; }
+  #screen button.confirm { margin-top: 6px; }
+  #screen button:disabled { background: #ffffff26; color: #ffffff80; cursor: default; }
+  @media (max-height: 760px) { #screen.picking { padding: 20px 24px calc(100px + env(safe-area-inset-bottom)); gap: 10px; } #screen.picking #buttons { gap: 10px; margin-top: 0; } }
+  @media (max-height: 640px) { #screen.picking h1 { font-size: 26px; } #screen.picking p { font-size: 15px; } #screen.picking button.card { padding: 8px 14px; font-size: 14px; } #screen.picking button.card b { font-size: 17px; } #screen.picking button.confirm { padding: 10px 36px; } }
+  .icon { font-size: 32px; }
+  #screen.party { justify-content: flex-end; padding-bottom: calc(104px + env(safe-area-inset-bottom));
+    background: linear-gradient(to top, #120a1ff5 44%, #120a1f00 58%); }
+  #screen.party h1 { font-size: clamp(28px, 8.5vw, 48px); }
+  /* The free Netlify plan shows a badge in the bottom right corner (216 x 92), so buttons stay above it */
+  #blast { position: absolute; right: 18px; bottom: calc(104px + env(safe-area-inset-bottom)); width: 78px; height: 78px; border: 0; padding: 6px;
+    border-radius: 50%; pointer-events: auto; touch-action: none; cursor: pointer; opacity: .6;
+    background: conic-gradient(#ff3d9a var(--full, 0deg), #ffffff30 0); }
+  #blast span { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 50%; background: #2a1238; font-size: 32px; filter: grayscale(1); }
+  #blast.ready { opacity: 1; box-shadow: 0 0 22px #ff3d9a; }
+  #blast.ready span { filter: none; background: #8a1f66; }
+  #sound { position: fixed; top: calc(12px + env(safe-area-inset-top)); right: 12px; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%;
+    background: #2a1238cc; font-size: 20px; cursor: pointer; touch-action: manipulation; }
+  #screen[style*="none"] ~ #sound { top: calc(104px + env(safe-area-inset-top)); opacity: .75; } /* below the bars while playing */
+  .xp { height: 6px; border-radius: 3px; background: #0009; overflow: hidden; margin-top: 8px; }
+  .xp i { display: block; height: 100%; width: 0; background: #2bd4c0; }
+  #boss { display: none; margin-top: 10px; text-align: center; font-size: 13px; font-weight: 800; letter-spacing: 1px; text-shadow: 0 2px 6px #000; }
+  #boss .bar { max-width: none; margin-top: 4px; }
+  #boss .bar i { background: #c45bff; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud">
+  <div class="row"><div class="bar"><i id="hp"></i></div><div id="clock"></div><div id="kills"></div></div>
+  <div class="xp"><i id="xp"></i></div>
+  <div id="boss"><span id="bossname"></span><div class="bar"><i id="bosshp"></i></div></div>
+  <div id="tipsy"></div>
+  <div id="toast"></div>
+  <button id="blast" aria-label="Destello disco"><span>✨</span></button>
+</div>
+<div id="screen"><canvas id="face" width="420" height="420"></canvas>
+  <h1 id="title"></h1><p id="body"></p><div id="buttons"></div></div>
+<button id="sound">🔊</button>
+<script>
+'use strict';
+
+// ---------- Personal bits ----------
+const PERSONAL = {
+  name: 'Pauli',
+  message: '', // optional: shown under the birthday greeting
+};
+
+// ---------- Text and tuning: the things most likely to change ----------
+const itIs = c => `${c.startsWith('01') ? 'Es la' : 'Son las'} ${c}`;
+const TEXT = {
+  title: 'Noche de discoteca',
+  intro: 'Pauli solo quería bailar en la Holiday, pero los ligones no la dejan en paz. ¿Aguantará hasta el cierre, a las 07:00?\n\nArrastra el dedo para mover a Pauli.\nElla ataca hacia donde mira.\nLa cerveza le devuelve la paciencia, pero sin pasarse...\n¡Y sus gatos necesitan ayuda!',
+  play: 'Jugar', again: 'Jugar otra vez', resume: 'Seguir', paused: 'Pausa', restart: 'Empezar de nuevo',
+  lostTitle: '¡A Pauli se le acabó la paciencia!', lost: (c, k) => `${itIs(c)} y Pauli ha dado calabazas a ${k} ${k === 1 ? 'pesado' : 'pesados'}.\nPero su noche no tiene por qué acabar aquí.`,
+  revive: '🍺 La penúltima',
+  outTitle: '¡El portero ha echado a Pauli!', out: c => `${itIs(c)} y Pauli está en la calle.\nToca hacer cola y empezar la noche de nuevo.\n\nPista: cuando vaya a embestir, hay que apartarse hacia un lado.`,
+  start: '¡Pauli solo quería bailar!', drunk: 'Uy, esa cerveza sobraba...', last: '¡Ya casi cierran!',
+  rush: '¡Viene una despedida de soltero!', trapped: '¡Hay otro gato encerrado!',
+  blastReady: '¡Destello disco listo! Toca ✨ o pulsa espacio',
+  catBack: n => `¡Los gatos tienen siete vidas! Vuelve ${n}`,
+  catDown: n => `¡Oh, no! ¡${n} ha caído!`,
+  bouncer: 'El portero dice que Pauli no está en la lista. ¡Que no la pille!', waiting: '¡El Rey del Ligoteo no entra hasta que caiga el portero!', bouncerDown: '¡Portero fuera! Invita él',
+  king: '¡Llega el Rey del Ligoteo!',
+  pickTitle: '¡Pauli sube de nivel!', pickBody: 'Elige una mejora para ella', confirm: 'Confirmar',
+  birthday: n => `¡Feliz cumpleaños, ${n}!`, stats: k => `Pauli ha dado calabazas a ${k} ${k === 1 ? 'pesado' : 'pesados'}. ¡Por fin puede bailar!`,
+  bar: 'CAÑA', meow: '¡MIAU!',
+};
+const LINES = {
+  flirt: [
+    '¿Estudias o trabajas?', '¿Vienes mucho por aquí?', '¿Te dolió al caer del cielo?', 'Tu cara me suena...',
+    '¿Nos conocemos de algo?', 'Yo nunca hago esto, ¿eh?', '¿Me das tu Insta?', 'Hoy me tocaba pecho',
+    'Toca, toca. Es natural', 'Te invito a algo', '¿Crees en el amor a primera vista?', 'Eres distinta a las demás',
+    'Conozco al DJ', 'Estoy en la lista VIP', '¿Y tus amigas?', 'Soy emprendedor', 'Voy al gym seis días',
+    '¿Qué hace una chica como tú aquí?', 'Yo no bailo, yo observo', 'Mis ex están todas locas', '¿Te hablo de mis criptos?',
+    'Soy Escorpio, cuidado', 'Tengo el coche en la puerta', '¿Me dejas un hueco?', 'Bailo mejor sin camiseta',
+  ],
+  rejected: ['Tú te lo pierdes', 'Si era broma...', 'Me llaman mis colegas', 'Voy a por otra copa', 'Vale, vale...', 'Pues me voy al gym', 'Jo...'],
+  bouncer: ['Con esas zapatillas no', 'Hoy es fiesta privada', '¿Estás en la lista?', 'Tú no pasas'],
+  king: ['Nadie me dice que no', '¿Has visto qué bíceps?', 'Esta rosa es para ti', 'Soy el Rey de la pista', 'Mis fans me esperan'],
+};
+const UPGRADES = [
+  { id: 'rapid',  icon: '⚡', name: 'Manos rápidas',      text: 'Lanza más rápido',                       max: 5 },
+  { id: 'double', icon: '🍾', name: 'Chapa extra',        text: 'Lanza una chapa más',                    max: 3 },
+  { id: 'power',  icon: '💥', name: 'Chapas pesadas',     text: 'Sus chapas hacen más daño',              max: 4 },
+  { id: 'pierce', icon: '🎯', name: 'Chapas afiladas',    text: 'Atraviesan a un pesado más',             max: 2 },
+  { id: 'splash', icon: '🌊', name: 'Cerveza agitada',    text: 'Salpica a los que se acercan demasiado', max: 3 },
+  { id: 'beer',   icon: '🍺', name: 'Cerveza artesana',   text: 'Más paciencia y menos mareo',            max: 3 },
+  { id: 'shoes',  icon: '👟', name: 'Zapatos de baile',   text: 'Se mueve más rápido',                    max: 3 },
+  { id: 'heart',  icon: '❤️', name: 'Paciencia infinita', text: 'Aguanta más',                            max: 3 },
+  { id: 'cats',   icon: '🐟', name: 'Latita de atún',     text: 'Sus gatos mejoran y se recuperan',       max: 4 },
+];
+const TUNE = {
+  night: 300,            // seconds of play, shown as 23:00 to 07:00, the club's real Friday hours. Then the final boss.
+  bouncerAt: 150,
+  player: { speed: 150, hp: 100, range: 270, cone: 0.45, fireEvery: 0.42, damage: 10 },
+  beer: { heal: 25, dropChance: 0.12, barPour: 1.2, barCooldown: 8, soberPerSec: 0.09, drunkAt: 1.5 },
+  cat: { speed: 270, damage: 18, scratchEvery: 0.55, range: 200, rescue: 1.8, fetchEvery: 15, lureEvery: 9, lureFor: 3.5,
+    lives: 7, safe: 8, hide: 1.3, returnAfter: 20 },   // hits a cat can take; seconds it can't be hit again; seconds it hides behind her; seconds until a dead cat shows up in a new box,
+  spawn: { from: 2.1, to: 1.1, boss: 1.5, max: 90 },   // seconds between zombies: start of night, end, and during the final boss
+  wave: { length: 50, rushAt: 32, calmAt: 43 },         // each wave: steady, then a rush, then a breather
+  tougher: 1.3,          // extra zombie health by the end of the night
+  xp: { first: 8, more: 7 },
+  zombies: {
+    normal:  { r: 14, hp: 30,   speed: 62,  hit: 8,  xp: 1,  color: '#7fb069' },
+    fast:    { r: 11, hp: 20,   speed: 112, hit: 6,  xp: 1,  color: '#c5d86d' },
+    big:     { r: 21, hp: 130,  speed: 44,  hit: 16, xp: 3,  color: '#4f7f5b' },
+    bouncer: { r: 28, hp: 350,  speed: 58,  hit: 16, xp: 14, color: '#6f9a78', boss: 'EL PORTERO' },
+    king:   { r: 30, hp: 1800, speed: 46,  hit: 16, xp: 0,  color: '#9ccf86', boss: 'EL REY DEL LIGOTEO' },
+  },
+  blast: { kills: 20, radius: 150, damage: 40, perLevel: 3, stun: 1.2 },   // crowd attack: zombies to charge it, reach, damage, seconds survivors stay dizzy
+  shot: 10,              // damage of a flying rose
+};
+const CATS = [ // at: second of the night when the box shows up
+  { kind: 'scratch', name: 'Gloria', fur: '#f08a3c', x: 130, y: 1220, at: 0,   joined: '¡Gloria se une! Reparte arañazos' },
+  { kind: 'fetch',   name: 'Yisus',  fur: '#a3b1c9', x: 880, y: 1200, at: 50,  joined: '¡Yisus se une! Le trae cerveza a Pauli' },
+  { kind: 'lure',    name: 'Varo',   fur: '#6a5c8c', x: 130, y: 180,  at: 105, joined: '¡Varo se une! Distrae a los pesados' },
+];
+
+// ---------- Map: placeholder until we have the real one. Everything sits on a 40px grid ----------
+const CELL = 40, COLS = 25, ROWS = 35, W = COLS * CELL, H = ROWS * CELL;
+const MAP = {
+  start: { x: 500, y: 620 },
+  dance: { x: 280, y: 240, w: 440, h: 520 },
+  solids: [
+    { x: 360, y: 80,  w: 280, h: 80,  kind: 'dj' },
+    { x: 240, y: 80,  w: 80,  h: 80,  kind: 'speaker' },
+    { x: 680, y: 80,  w: 80,  h: 80,  kind: 'speaker' },
+    { x: 800, y: 480, w: 160, h: 440, kind: 'bar' },
+    { x: 120, y: 560, w: 80,  h: 80,  kind: 'table' },
+    { x: 120, y: 840, w: 80,  h: 80,  kind: 'table' },
+    { x: 320, y: 960, w: 80,  h: 80,  kind: 'table' },
+    { x: 600, y: 960, w: 80,  h: 80,  kind: 'table' },
+  ],
+  doors: [
+    { x: 500, y: 1340, label: 'ENTRADA', lx: 500, ly: 1384 },
+    { x: 60,  y: 340,  label: 'ASEOS',      lx: 20,  ly: 340, turn: -Math.PI / 2 },
+    { x: 940, y: 300,  label: 'SALIDA',    lx: 980, ly: 300, turn: Math.PI / 2 },
+  ],
+  pour: { x: 765, y: 700, r: 55 },
+  sign: { x: 500, y: 4, text: 'HOLIDAY' },
+  ball: { x: 500, y: 205 },
+  boxes: [ // where a returning cat can show up
+    { x: 130, y: 1220 }, { x: 880, y: 1200 }, { x: 130, y: 180 }, { x: 870, y: 180 },
+    { x: 500, y: 1160 }, { x: 230, y: 740 }, { x: 760, y: 1040 }, { x: 220, y: 440 },
+  ],
+  // Fixed lamps. The dance floor also gets moving spotlights and the disco ball.
+  lamps: [
+    { x: 500, y: 90,   r: 330, color: '#ff3d9a' },
+    { x: 830, y: 560,  r: 230, color: '#ffb04a' },
+    { x: 830, y: 840,  r: 230, color: '#ffb04a' },
+    { x: 160, y: 600,  r: 170, color: '#ff8a5c' },
+    { x: 160, y: 880,  r: 170, color: '#ff8a5c' },
+    { x: 360, y: 1000, r: 170, color: '#ff8a5c' },
+    { x: 640, y: 1000, r: 170, color: '#ff8a5c' },
+    { x: 500, y: 1330, r: 210, color: '#59ff8b' },
+    { x: 60,  y: 340,  r: 170, color: '#59ff8b' },
+    { x: 940, y: 300,  r: 170, color: '#59ff8b' },
+  ],
+  spots: ['#ff3d9a', '#ff8a2b', '#2bd4c0', '#ffd23f'],
+  plants: [ // decoration only, nobody bumps into them
+    { x: 70, y: 80 }, { x: 930, y: 80 }, { x: 70, y: 740 }, { x: 930, y: 440 }, { x: 930, y: 970 },
+    { x: 70, y: 1330 }, { x: 930, y: 1330 }, { x: 340, y: 1335 }, { x: 660, y: 1335 },
+  ],
+};
+
+// ---------- Helpers ----------
+const $ = id => document.getElementById(id);
+const canvas = $('c'), ctx = canvas.getContext('2d');
+CanvasRenderingContext2D.prototype.roundRect ??= function (x, y, w, h, r = 0) { // for phones from before 2022
+  r = Math.min(r, w / 2, h / 2);
+  this.moveTo(x + r, y); this.arcTo(x + w, y, x + w, y + h, r); this.arcTo(x + w, y + h, x, y + h, r);
+  this.arcTo(x, y + h, x, y, r); this.arcTo(x, y, x + w, y, r); this.closePath();
+};
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+let view = { w: 0, h: 0, dpr: 1, scale: 1 };
+function resize() {
+  const dpr = Math.min(devicePixelRatio || 1, 2);
+  view = { w: innerWidth, h: innerHeight, dpr, scale: Math.min(innerWidth, innerHeight) / 430 };
+  canvas.width = Math.round(view.w * dpr);
+  canvas.height = Math.round(view.h * dpr);
+}
+addEventListener('resize', resize);
+resize();
+
+// ---------- Input: drag anywhere, or WASD / arrows ----------
+const stick = { id: null, ox: 0, oy: 0, x: 0, y: 0 };
+const keys = new Set();
+const STICK_R = 55;
+canvas.addEventListener('pointerdown', e => {
+  if (stick.id !== null) return;
+  try { canvas.setPointerCapture(e.pointerId); } catch {}
+  Object.assign(stick, { id: e.pointerId, ox: e.clientX, oy: e.clientY, x: 0, y: 0 });
+});
+canvas.addEventListener('pointermove', e => {
+  if (e.pointerId !== stick.id) return;
+  let dx = e.clientX - stick.ox, dy = e.clientY - stick.oy;
+  const d = Math.hypot(dx, dy);
+  if (d > STICK_R) { // the base follows the thumb, so turning back is instant
+    stick.ox += dx * (1 - STICK_R / d); stick.oy += dy * (1 - STICK_R / d);
+    dx *= STICK_R / d; dy *= STICK_R / d;
+  }
+  stick.x = dx / STICK_R; stick.y = dy / STICK_R;
+});
+function releaseStick(e) {
+  if (!e || e.pointerId === stick.id) Object.assign(stick, { id: null, x: 0, y: 0 });
+}
+canvas.addEventListener('pointerup', releaseStick);
+canvas.addEventListener('pointercancel', releaseStick);
+addEventListener('contextmenu', e => e.preventDefault());
+addEventListener('keydown', e => {
+  if (e.code.startsWith('Arrow')) e.preventDefault();
+  if (e.code === 'Space' && mode === 'play') { e.preventDefault(); if (!e.repeat) blast(); }
+  if (e.code === 'Escape' && mode === 'play') return pause();
+  keys.add(e.code);
+});
+addEventListener('keyup', e => keys.delete(e.code));
+addEventListener('blur', () => { keys.clear(); releaseStick(); });
+
+$('blast').addEventListener('pointerdown', e => { e.preventDefault(); if (mode === 'play') blast(); });
+function readInput() {
+  let x = stick.x, y = stick.y;
+  if (keys.has('KeyA') || keys.has('ArrowLeft')) x -= 1;
+  if (keys.has('KeyD') || keys.has('ArrowRight')) x += 1;
+  if (keys.has('KeyW') || keys.has('ArrowUp')) y -= 1;
+  if (keys.has('KeyS') || keys.has('ArrowDown')) y += 1;
+  const d = Math.hypot(x, y);
+  if (d < 0.12) return { x: 0, y: 0 };
+  return d > 1 ? { x: x / d, y: y / d } : { x, y };
+}
+
+// ---------- State ----------
+let mode = 'menu'; // menu | play | pick | paused | over | ending
+let S;
+function reset() {
+  S = {
+    t: 0, kills: 0, spawnIn: 1, fireIn: 0, tipsy: 0, wasDrunk: false, lastHour: false,
+    p: { ...MAP.start, r: 13, hp: TUNE.player.hp, hurt: 0, safe: 0, aim: Math.PI / 2, face: 1, step: 0 },
+    zombies: [], caps: [], shots: [], beers: [], fx: [],
+    xp: 0, level: 0, picks: 0, up: {}, splashIn: 0, bouncer: null, king: null, decoy: null, won: false, endT: 0, told: false, sayIn: 2, said: [], charge: 0, blastHint: false, target: null, revived: 0,
+    bar: { ready: 0, pour: 0 },
+    cats: CATS.map(c => ({ ...c, here: false, free: false, rescue: 0, cd: 0, lure: 0, carry: false, lives: TUNE.cat.lives, safe: 0, dead: false, face: 1, step: 0 })),
+    flowIn: 0,
+  };
+}
+const drunkness = () => S.tipsy > TUNE.beer.drunkAt ? clamp(0.35 + (S.tipsy - TUNE.beer.drunkAt) * 0.4, 0, 1) : 0;
+const clockText = () => {
+  const m = Math.floor(clamp(S.t / TUNE.night, 0, 1) * 480) + 23 * 60;
+  return String(Math.floor(m / 60) % 24).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+};
+
+// ---------- Collision and zombie pathfinding ----------
+function collide(o) {
+  o.x = clamp(o.x, CELL + o.r, W - CELL - o.r);
+  o.y = clamp(o.y, CELL + o.r, H - CELL - o.r);
+  for (const s of MAP.solids) {
+    const nx = clamp(o.x, s.x, s.x + s.w), ny = clamp(o.y, s.y, s.y + s.h);
+    const dx = o.x - nx, dy = o.y - ny, d = Math.hypot(dx, dy);
+    if (d >= o.r) continue;
+    if (d > 0) { o.x = nx + dx / d * o.r; o.y = ny + dy / d * o.r; continue; }
+    const out = [[o.x - s.x, -1, 0], [s.x + s.w - o.x, 1, 0], [o.y - s.y, 0, -1], [s.y + s.h - o.y, 0, 1]]
+      .sort((a, b) => a[0] - b[0])[0];
+    o.x += out[1] * (out[0] + o.r); o.y += out[2] * (out[0] + o.r);
+  }
+}
+const blocked = new Uint8Array(COLS * ROWS);
+for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+  const x = (c + .5) * CELL, y = (r + .5) * CELL;
+  const wall = r === 0 || c === 0 || r === ROWS - 1 || c === COLS - 1;
+  if (wall || MAP.solids.some(s => x > s.x && x < s.x + s.w && y > s.y && y < s.y + s.h)) blocked[r * COLS + c] = 1;
+}
+const flow = new Int16Array(COLS * ROWS);
+const cellOf = o => clamp(Math.floor(o.y / CELL), 1, ROWS - 2) * COLS + clamp(Math.floor(o.x / CELL), 1, COLS - 2);
+function buildFlow() { // steps to the player from every cell
+  flow.fill(-1);
+  const q = [cellOf(S.p)];
+  flow[q[0]] = 0;
+  for (let i = 0; i < q.length; i++) for (const n of [1, -1, COLS, -COLS]) {
+    const k = q[i] + n;
+    if (!blocked[k] && flow[k] < 0) { flow[k] = flow[q[i]] + 1; q.push(k); }
+  }
+}
+function heading(z) {
+  const direct = Math.atan2(S.p.y - z.y, S.p.x - z.x);
+  const here = cellOf(z);
+  if (flow[here] >= 0 && flow[here] <= 2) return direct;
+  let best = null, bestScore = flow[here] < 0 ? 1e9 : flow[here];
+  for (const dc of [-1, 0, 1]) for (const dr of [-1, 0, 1]) {
+    if (!dc && !dr) continue;
+    const k = here + dr * COLS + dc;
+    if (flow[k] < 0) continue;
+    if (dc && dr && (blocked[here + dc] || blocked[here + dr * COLS])) continue;
+    const cx = (k % COLS + .5) * CELL, cy = (Math.floor(k / COLS) + .5) * CELL;
+    const score = flow[k] + Math.hypot(cx - S.p.x, cy - S.p.y) / 2000;
+    if (score < bestScore) { bestScore = score; best = Math.atan2(cy - z.y, cx - z.x); }
+  }
+  return best ?? direct;
+}
+
+// ---------- Game rules ----------
+const pick = list => list[Math.floor(Math.random() * list.length)];
+const lv = id => S.up[id] || 0;
+const xpNeeded = () => TUNE.xp.first + TUNE.xp.more * S.level;
+const maxHp = () => TUNE.player.hp + 20 * lv('heart');
+const catPower = () => 1 + .35 * lv('cats');
+function wavePart() {
+  if (S.t >= TUNE.night) return 'boss';
+  const w = S.t % TUNE.wave.length;
+  return w > TUNE.wave.calmAt ? 'calm' : w > TUNE.wave.rushAt ? 'rush' : 'steady';
+}
+
+function addZombie(kind, x, y) {
+  const def = TUNE.zombies[kind];
+  const hp = def.boss ? def.hp : def.hp * (1 + TUNE.tougher * clamp(S.t / TUNE.night, 0, 1));
+  const z = { ...def, kind, hp, max: hp, x, y, speed: def.speed * (def.boss ? 1 : 0.88 + Math.random() * .24),
+    hitIn: 0, flash: 0, wob: Math.random() * 6, state: 'walk', think: 2, turn: 0, look: makeLook(kind), say: '', sayFor: 0 };
+  S.zombies.push(z);
+  return z;
+}
+function spawnZombie(kind) {
+  const night = S.t / TUNE.night, roll = Math.random();
+  kind ??= night > .35 && roll < .1 ? 'big' : night > .12 && roll < .32 ? 'fast' : 'normal';
+  const far = MAP.doors.filter(d => dist(d, S.p) > 260);
+  const door = far[Math.floor(Math.random() * far.length)];
+  return addZombie(kind, door.x + (Math.random() - .5) * 50, door.y + (Math.random() - .5) * 50);
+}
+// How a hit feels. Only looks: nobody is really moved, so the difficulty stays the same
+function impact(shake, pause = 0) { S.shake = Math.max(S.shake || 0, calm ? 0 : shake); S.pause = Math.max(S.pause || 0, pause); }
+function sparks(x, y, a) {
+  for (let i = -1; i <= 1; i++) { const b = a + 3.14 + i * .7 + Math.random() * .3; S.fx.push({ x, y, vx: Math.cos(b) * 150, vy: Math.sin(b) * 150, life: .16, spark: b }); }
+}
+function damage(z, n, at = z, from = Math.atan2(z.y - S.p.y, z.x - S.p.x)) {
+  if (z.dead) return;
+  z.jolt = .16; z.from = from; if (at !== z) { sparks(at.x, at.y, from); sfx('hit'); }
+  z.hp -= n; z.flash = z.boss ? .04 : .1;
+  if (z.hp > 0) return;
+  z.dead = true; S.kills++;
+  if (!S.blasting) S.charge = Math.min(TUNE.blast.kills, S.charge + 1); // blast victims don't recharge it
+  puff(z.x, z.y, '#ff8a2b', z.boss ? 40 : 4);
+  S.fx.push({ x: z.x, y: z.y, vx: Math.cos(from) * 45, vy: Math.sin(from) * 45, life: .7, guy: z, side: Math.cos(from) < 0 ? -1 : 1 });
+  if (z.boss) impact(1, .11);
+  sfx(z.boss ? 'bossdown' : 'reject');
+  if (z.boss || Math.random() < .3) S.fx.push({ x: z.x, y: z.y - z.r * 2, vx: 0, vy: -18, life: 1.3, say: pick(LINES.rejected) });
+  else S.fx.push({ x: z.x, y: z.y - 10, vx: 0, vy: -40, life: .7, text: '🎃' }); // "dar calabazas"
+  if (z.kind === 'king') { S.won = true; return; }
+  if (z.kind === 'bouncer') {
+    toast(TEXT.bouncerDown);
+    for (const dx of [-26, 26]) S.beers.push({ x: z.x + dx, y: z.y, life: 30 });
+  } else if (Math.random() < TUNE.beer.dropChance) S.beers.push({ x: z.x, y: z.y, life: 20 });
+  S.xp += z.xp;
+  if (S.xp >= xpNeeded()) { S.xp -= xpNeeded(); S.level++; S.picks++; }
+}
+function blast() {
+  const B = TUNE.blast, p = S.p;
+  if (S.charge < B.kills) return;
+  S.charge = 0; S.blasting = true;
+  S.fx.push({ x: p.x, y: p.y, vx: 0, vy: 0, life: .55, disco: true });
+  for (const z of S.zombies) {
+    const d = dist(z, p) || 1;
+    if (z.dead || d > B.radius + z.r) continue;
+    damage(z, B.damage + B.perLevel * S.level);
+    if (!z.boss) { z.stun = B.stun; z.x += (z.x - p.x) / d * 30; z.y += (z.y - p.y) / d * 30; }
+  }
+  S.blasting = false; impact(.6, .06); sfx('blast');
+}
+function hurt(n) {
+  const p = S.p;
+  if (p.safe > 0) return;
+  p.hp -= n; p.hurt = .25; impact(.4); sfx('hurt'); puff(p.x, p.y, '#ff4f79', 4);
+}
+function puff(x, y, color, n) {
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * 6.28, v = 40 + Math.random() * 110;
+    S.fx.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: .45, color });
+  }
+}
+function label(x, y, text) { S.fx.push({ x, y, vx: 0, vy: -45, life: .9, text }); }
+function drink(x, y) {
+  const heal = TUNE.beer.heal + 8 * lv('beer');
+  S.p.hp = Math.min(maxHp(), S.p.hp + heal);
+  S.tipsy = Math.min(4, S.tipsy + 1 - .2 * lv('beer'));
+  label(x, y - 30, '+' + heal); sfx('drink');
+}
+function nearest(from, range) {
+  let best = null, bd = range;
+  for (const z of S.zombies) { const d = dist(z, from) - (z.boss ? z.r : 0); if (!z.dead && d < bd) { bd = d; best = z; } }
+  return best;
+}
+
+// The closest zombie in front of her: within reach and inside a narrow cone around the way she is facing
+function targetAhead(p) {
+  let best = null, bd = TUNE.player.range;
+  for (const z of S.zombies) {
+    if (z.dead) continue;
+    const d = dist(z, p) - (z.boss ? z.r : 0), off = Math.atan2(z.y - p.y, z.x - p.x) - p.aim;
+    if (d < bd && Math.abs(Math.atan2(Math.sin(off), Math.cos(off))) < TUNE.player.cone) { bd = d; best = z; }
+  }
+  return best;
+}
+function returnCat(c) { // away from her, and not on top of another box
+  const spots = MAP.boxes.filter(b => dist(b, S.p) > 250 && !S.cats.some(o => o.here && !o.free && !o.dead && dist(o, b) < 60));
+  const spot = spots[Math.floor(Math.random() * spots.length)];
+  Object.assign(c, { ...spot, dead: false, free: false, rescue: 0, cd: 0, safe: 0, face: 1, step: 0, lives: TUNE.cat.lives });
+  toast(TEXT.catBack(c.name)); sfx('meow', c.kind);
+}
+function hitCat(c) {
+  c.lives--; c.safe = TUNE.cat.safe; puff(c.x, c.y, c.fur, 5); sfx('sadcat', c.kind);
+  if (c.lives > 0) return;
+  c.dead = true; c.backAt = S.t + TUNE.cat.returnAfter; c.carry = false; c.lure = 0;
+  if (S.decoy === c) S.decoy = null;
+  S.fx.push({ x: c.x, y: c.y - 10, vx: 0, vy: -38, life: 1.8, text: '😿' });
+  toast(TEXT.catDown(c.name));
+}
+
+// Bosses warn before every attack ('aim'), so she always has time to dodge
+function bossThink(z, dt) {
+  const p = S.p, angry = () => z.hp < z.max / 2;
+  z.think -= dt;
+  if (z.kind === 'bouncer') {
+    if (z.state === 'walk' && z.think <= 0 && dist(z, p) < 420) { z.state = 'aim'; sfx('warn'); z.think = .85; z.dir = Math.atan2(p.y - z.y, p.x - z.x); }
+    else if (z.state === 'aim' && z.think <= 0) { z.state = 'dash'; z.think = .65; }
+    else if (z.state === 'dash') {
+      z.x += Math.cos(z.dir) * 430 * dt; z.y += Math.sin(z.dir) * 430 * dt;
+      if (z.think <= 0) { z.state = 'dizzy'; z.think = 2; } // her chance to hit back
+    } else if (z.state === 'dizzy' && z.think <= 0) { z.state = 'walk'; z.think = 2.5; }
+  } else if (z.state === 'walk' && z.think <= 0) { z.state = 'aim'; sfx('warn'); z.think = .7; }
+  else if (z.state === 'aim' && z.think <= 0) {
+    sfx('rose');
+    const move = z.turn++ % 3, to = Math.atan2(p.y - z.y, p.x - z.x);
+    const rose = (a, v) => S.shots.push({ x: z.x, y: z.y - 20, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: 10, life: 4 });
+    if (move === 0) for (let i = 0, n = angry() ? 14 : 10; i < n; i++) rose(to + (i + .5) * 6.283 / n, 135);
+    if (move === 1) for (let i = -2; i <= 2; i++) rose(to + i * .24, 190);
+    if (move === 2) for (let i = 0; i < (angry() ? 5 : 3); i++) addZombie('fast', z.x + Math.cos(i * 2) * 45, z.y + Math.sin(i * 2) * 45);
+    z.state = 'dizzy'; z.think = angry() ? .7 : 1.1;
+  } else if (z.state === 'dizzy' && z.think <= 0) { z.state = 'walk'; z.think = angry() ? 1.2 : 2; }
+  return z.state === 'walk';
+}
+
+function updateCats(dt) {
+  const p = S.p, C = TUNE.cat, power = catPower();
+  S.decoy = null;
+  S.cats.forEach((c, i) => {
+    if (c.dead) { if (S.t >= c.backAt) returnCat(c); return; }
+    if (!c.here) {
+      if (S.t < c.at) return;
+      c.here = true;
+      if (c.at) { toast(TEXT.trapped); sfx('sadcat', c.kind); }
+    }
+    if (!c.free) {
+      c.rescue = clamp(c.rescue + (dist(c, p) < 60 ? dt : -dt), 0, C.rescue);
+      if (c.rescue >= C.rescue) { c.free = true; toast(c.joined); sfx('meow', c.kind); puff(c.x, c.y, '#ffd23f', 14); }
+      return;
+    }
+    c.cd -= dt; c.safe = Math.max(0, c.safe - dt);
+    const go = (goal, stop) => {
+      const d = dist(c, goal);
+      if (d > stop) {
+        const v = Math.min(C.speed * dt, d - stop);
+        if (Math.abs(goal.x - c.x) > 3) c.face = Math.sign(goal.x - c.x);
+        c.x += (goal.x - c.x) / d * v; c.y += (goal.y - c.y) / d * v; c.step += dt * 16;
+      }
+      return d;
+    };
+    const follow = () => go({ x: p.x - p.face * (34 + i * 6), y: p.y + 16 - i * 15 }, 6);
+
+    if (c.safe > C.safe - C.hide && !(c.lure > 0)) return follow(); // just got hit: back to her side
+    if (c.kind === 'scratch') {
+      const prey = nearest(p, C.range);
+      if (!prey) return follow();
+      if (go(prey, prey.r + 6) < prey.r + 14 && c.cd <= 0) {
+        c.cd = C.scratchEvery;
+        S.fx.push({ x: prey.x, y: prey.y, vx: 0, vy: 0, life: .18, claw: true }); sfx('claw');
+        damage(prey, C.damage * power);
+      }
+    } else if (c.kind === 'fetch') {
+      if (c.carry) {
+        if (go(p, 20) < 30) { c.carry = false; c.cd = C.fetchEvery / power; S.beers.push({ x: p.x + 8, y: p.y + 14, life: 25, fetched: true }); }
+        return;
+      }
+      const beers = S.beers.filter(b => b.life > 0 && !b.fetched && dist(b, p) > 70).sort((a, b) => dist(a, c) - dist(b, c));
+      if (beers.length) { if (go(beers[0], 4) < 14) { beers[0].life = 0; c.carry = true; } }
+      else if (c.cd <= 0 && p.hp < maxHp() * .8) { if (go(MAP.pour, 4) < 14) c.carry = true; }
+      else follow();
+    } else {
+      if (c.lure > 0) {
+        c.lure -= dt;
+        if (go(c.spot, 4) < 40) S.decoy = c;
+        return;
+      }
+      const z = c.cd <= 0 && nearest(p, 230);
+      if (!z) return follow();
+      const a = Math.atan2(z.y - p.y, z.x - p.x);
+      c.spot = { x: clamp(p.x + Math.cos(a) * 150, 70, W - 70), y: clamp(p.y + Math.sin(a) * 150, 70, H - 70) };
+      c.lure = C.lureFor * (1 + (power - 1) / 2); c.cd = c.lure + C.lureEvery / power;
+      label(c.spot.x, c.spot.y - 20, TEXT.meow); sfx('meow', c.kind);
+    }
+  });
+}
+
+function update(dt, input) {
+  const before = wavePart();
+  S.t += dt;
+  const p = S.p, T = TUNE, part = wavePart(), night = clamp(S.t / T.night, 0, 1);
+
+  // Player. Drunk steps drift from side to side.
+  const drunk = drunkness();
+  let ix = input.x, iy = input.y;
+  if (drunk && (ix || iy)) {
+    const a = Math.sin(S.t * 2.6) * .85 * drunk, c = Math.cos(a), s = Math.sin(a);
+    [ix, iy] = [ix * c - iy * s, ix * s + iy * c];
+  }
+  const speed = T.player.speed * (1 + .1 * lv('shoes'));
+  p.x += ix * speed * dt; p.y += iy * speed * dt;
+  if (Math.abs(ix) > .1) p.face = Math.sign(ix);
+  if (ix || iy) p.aim = Math.atan2(iy, ix);
+  p.step = ix || iy ? p.step + dt * 11 : 0;
+  p.hurt = Math.max(0, p.hurt - dt);
+  p.toss = Math.max(0, (p.toss || 0) - dt);
+  p.safe = Math.max(0, p.safe - dt);
+  collide(p);
+
+  if (drunk && !S.wasDrunk) toast(TEXT.drunk);
+  S.wasDrunk = drunk > 0;
+  S.tipsy = Math.max(0, S.tipsy - T.beer.soberPerSec * dt);
+
+  // Throw bottle caps
+  S.fireIn -= dt;
+  S.target = targetAhead(p);
+  if (S.fireIn <= 0) {
+    if (S.target) { // never throws at empty floor or at zombies behind her
+      const to = Math.atan2(S.target.y - p.y, S.target.x - p.x), n = 1 + lv('double');
+      for (let i = 0; i < n; i++) {
+        const a = to + (i - (n - 1) / 2) * .17;
+        p.toss = .18; sfx('toss'); S.caps.push({ x: p.x, y: p.y - 6, vx: Math.cos(a) * 430, vy: Math.sin(a) * 430, life: .65, left: 1 + lv('pierce'), seen: [] });
+      }
+      S.fireIn = T.player.fireEvery * .8 ** lv('rapid');
+    }
+  }
+  for (const c of S.caps) {
+    c.x += c.vx * dt; c.y += c.vy * dt; c.life -= dt;
+    for (const z of S.zombies) {
+      if (z.dead || dist(c, z) >= z.r + 6 || c.seen.includes(z)) continue;
+      damage(z, (T.player.damage + 7 * lv('power')) * (1 + .15 * S.revived), c, Math.atan2(c.vy, c.vx)); // every last beer makes her a bit stronger
+      c.seen.push(z);
+      if (--c.left <= 0) { c.life = 0; break; }
+    }
+  }
+  S.splashIn -= dt;
+  if (lv('splash') && S.splashIn <= 0 && nearest(p, 80)) {
+    S.splashIn = 5.2 - .8 * lv('splash');
+    S.fx.push({ x: p.x, y: p.y, vx: 0, vy: 0, life: .35, wave: true }); sfx('wave');
+    for (const z of S.zombies) {
+      const d = dist(z, p) || 1;
+      if (z.dead || d > 115 + z.r) continue;
+      damage(z, 12 + 12 * lv('splash'));
+      if (!z.boss) { z.x += (z.x - p.x) / d * 45; z.y += (z.y - p.y) / d * 45; }
+    }
+  }
+
+  // Zombies arrive in waves
+  if (part !== before && part === 'rush') { toast(TEXT.rush); sfx('rush'); }
+  S.spawnIn -= dt * (part === 'rush' ? 1.9 : part === 'calm' ? .3 : 1);
+  if (S.spawnIn <= 0) {
+    if (S.zombies.length < T.spawn.max) spawnZombie();
+    S.spawnIn = part === 'boss' ? T.spawn.boss : lerp(T.spawn.from, T.spawn.to, night);
+  }
+  if (!S.bouncer && S.t >= T.bouncerAt) { S.bouncer = spawnZombie('bouncer'); toast(TEXT.bouncer); sfx('bossin'); }
+  // The king waits outside until the bouncer is gone
+  if (!S.king && S.t >= T.night && S.zombies.includes(S.bouncer)) { if (!S.told07) { S.told07 = true; toast(TEXT.waiting); } S.kingIn = 2.5; }
+  else if (!S.king && S.t >= T.night && (S.kingIn = (S.kingIn || 0) - dt) <= 0) { S.king = addZombie('king', 500, 205); puff(500, 205, '#ff5fc4', 30); toast(TEXT.king); sfx('bossin'); }
+
+  updateCats(dt);
+  chatter(dt);
+  if (!S.blastHint && S.charge >= T.blast.kills) { S.blastHint = true; toast(TEXT.blastReady); }
+  if (S.charge >= T.blast.kills && !S.charged) sfx('ready');
+  S.charged = S.charge >= T.blast.kills;
+
+  S.flowIn -= dt;
+  if (S.flowIn <= 0) { buildFlow(); S.flowIn = .2; }
+  for (let i = 0; i < S.zombies.length; i++) {
+    const z = S.zombies[i];
+    z.wob += dt * z.speed / 9; z.flash -= dt; z.hitIn -= dt; z.jolt = Math.max(0, (z.jolt || 0) - dt);
+    if (z.dead) continue;
+    const stunned = z.stun > 0;
+    if (stunned) { z.stun -= dt; z.hitIn = Math.max(z.hitIn, .2); }
+    else if (!z.boss || bossThink(z, dt)) {
+      const lured = S.decoy && !z.boss && dist(z, S.decoy) < 230;
+      const a = lured ? Math.atan2(S.decoy.y - z.y, S.decoy.x - z.x) : heading(z);
+      if (!lured || dist(z, S.decoy) > 26) { z.x += Math.cos(a) * z.speed * dt; z.y += Math.sin(a) * z.speed * dt; }
+    }
+    for (let j = i + 1; j < S.zombies.length; j++) { // keep the crowd from stacking up; bosses push, but are not pushed
+      const o = S.zombies[j], dx = o.x - z.x, dy = o.y - z.y, min = (z.r + o.r) * .9;
+      if (Math.abs(dx) > min || Math.abs(dy) > min) continue;
+      const d = Math.hypot(dx, dy) || .01;
+      if (d >= min) continue;
+      const k = (min - d) / d, share = z.boss ? 0 : o.boss ? 1 : .5;
+      z.x -= dx * k * share; z.y -= dy * k * share; o.x += dx * k * (1 - share); o.y += dy * k * (1 - share);
+    }
+    collide(z);
+    if (z.kind === 'bouncer') { // he does not hurt: if he catches her, she is out. Dizzy, he cannot catch anyone
+      if (z.state !== 'dizzy' && !z.dead && p.safe <= 0 && dist(z, p) < z.r + p.r) S.caught = true;
+    } else if (z.hitIn <= 0 && dist(z, p) < z.r + p.r + 3) { z.hitIn = .8; hurt(z.hit); }
+    for (const c of S.cats) if (z.hitIn <= 0 && c.free && !c.dead && c.safe <= 0 && dist(z, c) < z.r + 8) { z.hitIn = .8; hitCat(c); }
+  }
+  for (const s of S.shots) {
+    s.x += s.vx * dt; s.y += s.vy * dt; s.life -= dt;
+    if (dist(s, p) < s.r + p.r - 2) { s.life = 0; hurt(T.shot); }
+  }
+
+  // Beer: on the floor, or poured at the bar. Neither is used up at full health.
+  for (const b of S.beers) {
+    b.life -= dt;
+    if (p.hp < maxHp() && dist(b, p) < 30) { b.life = 0; drink(b.x, b.y); }
+  }
+  S.bar.ready -= dt;
+  if (S.bar.ready <= 0 && p.hp < maxHp() && dist(p, MAP.pour) < MAP.pour.r) {
+    S.bar.pour += dt;
+    if (S.bar.pour >= T.beer.barPour) { S.bar.pour = 0; S.bar.ready = T.beer.barCooldown; drink(p.x, p.y); }
+  } else S.bar.pour = 0;
+
+  moveFx(dt);
+  S.zombies = S.zombies.filter(z => !z.dead);
+  S.caps = S.caps.filter(c => c.life > 0);
+  S.shots = S.shots.filter(s => s.life > 0);
+  S.beers = S.beers.filter(b => b.life > 0);
+
+  if (!S.lastHour && S.t > T.night * 7 / 8) { S.lastHour = true; toast(TEXT.last); }
+  if (S.won) return startEnding();
+  if (S.caught) return thrownOut();
+  if (p.hp <= 0) return lose();
+  if (S.picks > 0) openPick();
+}
+function chatter(dt) { // a few at a time, so the bubbles never cover the action
+  let talking = 0;
+  for (const z of S.zombies) if (z.sayFor > 0) { z.sayFor -= dt; talking++; }
+  S.sayIn -= dt;
+  if (S.sayIn > 0 || talking >= 3) return;
+  S.sayIn = .7 + Math.random() * .8;
+  const quiet = S.zombies.filter(z => z.sayFor <= 0 && dist(z, S.p) < 250);
+  if (!quiet.length) return;
+  const z = quiet.find(z => z.boss) || pick(quiet);
+  const lines = (LINES[z.kind] || LINES.flirt).filter(l => !S.said.includes(l));
+  z.say = pick(lines); z.sayFor = 2.6;
+  S.said.push(z.say); if (S.said.length > 3) S.said.shift(); // no repeats close together
+}
+function moveFx(dt) {
+  for (const f of S.fx) { f.x += f.vx * dt; f.y += f.vy * dt; f.life -= dt; }
+  S.fx = S.fx.filter(f => f.life > 0);
+}
+
+// ---------- Birthday ending: lights on, cake, cats, message ----------
+const CAKE = { x: 500, y: 560 };
+function startEnding() {
+  mode = 'ending'; releaseStick();
+  S.endT = 0; S.tipsy = 0; S.decoy = null;
+  for (const z of S.zombies) puff(z.x, z.y, z.color, 8);
+  Object.assign(S, { zombies: [], shots: [], caps: [], beers: [] });
+  S.p.hurt = 0;
+  for (const c of S.cats) Object.assign(c, { here: true, free: true, carry: false, dead: false, safe: 0, lives: TUNE.cat.lives });
+  $('hud').style.display = 'none';
+}
+function updateEnding(dt) {
+  S.t += dt; S.endT += dt;
+  const walk = (o, x, y, v) => {
+    const d = Math.hypot(x - o.x, y - o.y);
+    if (d < 2) { o.step = 0; return; }
+    const m = Math.min(v * dt, d);
+    o.face = Math.abs(x - o.x) > 3 ? Math.sign(x - o.x) : o.face;
+    o.x += (x - o.x) / d * m; o.y += (y - o.y) / d * m; o.step += dt * 11;
+  };
+  walk(S.p, CAKE.x, CAKE.y - 72, 260);
+  S.cats.forEach((c, i) => walk(c, CAKE.x + [-72, 74, -52][i], CAKE.y + [6, 10, 52][i], 300));
+  if (S.endT > .6 && Math.random() < dt * 5) {
+    puff(CAKE.x + (Math.random() - .5) * 340, CAKE.y - 120 - Math.random() * 190, ['#ff3d9a', '#ffd23f', '#2bd4c0', '#ff8a2b'][Math.floor(Math.random() * 4)], 16);
+  }
+  moveFx(dt);
+  if (S.endT > 3 && !S.told) {
+    S.told = true;
+    show(TEXT.birthday(PERSONAL.name), [PERSONAL.message, TEXT.stats(S.kills)].filter(Boolean).join('\n\n'), [{ text: TEXT.again, run: play }], 'party');
+  }
+}
+
+// ---------- Drawing ----------
+const box = (x, y, w, h, r, color) => { ctx.fillStyle = color; ctx.beginPath(); ctx.roundRect(x, y, w, h, r); ctx.fill(); };
+const dot = (x, y, r, color) => { ctx.fillStyle = color; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.29); ctx.fill(); };
+const oval = (x, y, rx, ry, color) => { ctx.fillStyle = color; ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, 6.29); ctx.fill(); };
+const ring = (x, y, r, part, color) => { ctx.strokeStyle = color; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(x, y, r, -1.57, -1.57 + 6.283 * part); ctx.stroke(); };
+function words(text, x, y, size, color) {
+  ctx.font = `800 ${size}px ui-rounded, system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = color; ctx.fillText(text, x, y);
+}
+
+function drawRoom() {
+  box(0, 0, W, H, 0, '#0c0616');
+  box(CELL, CELL, W - CELL * 2, H - CELL * 2, 0, '#4a2333');
+  // 1970s carpet: rows of rings
+  for (let y = 80; y < H - CELL; y += 80) for (let x = 80; x < W - CELL; x += 80) {
+    dot(x, y, 30, '#5f2d35'); dot(x, y, 20, '#744033'); dot(x, y, 9, '#4a2333');
+  }
+  for (const [i, c] of ['#e2702f', '#f0a830', '#8a3b2a'].entries()) { // striped skirting along the walls
+    ctx.strokeStyle = c; ctx.lineWidth = 5; ctx.strokeRect(CELL - 3 - i * 5, CELL - 3 - i * 5, W - CELL * 2 + 6 + i * 10, H - CELL * 2 + 6 + i * 10);
+  }
+  const d = MAP.dance, beat = Math.floor(S.t * 2);
+  box(d.x, d.y, d.w, d.h, 0, '#24102a');
+  for (let y = 0; y < d.h; y += CELL) for (let x = 0; x < d.w; x += CELL) {
+    const n = (x / CELL * 7 + y / CELL * 13 + beat * 5) % 17;
+    ctx.fillStyle = n < 3 ? '#b04c2e' : n < 6 ? '#1f6863' : n < 8 ? '#932f63' : '#4b2140';
+    ctx.fillRect(d.x + x + 1, d.y + y + 1, CELL - 2, CELL - 2);
+  }
+  for (const o of MAP.doors) {
+    dot(o.x, o.y, 42, '#7fb06922');
+    ctx.save(); ctx.translate(o.lx, o.ly); ctx.rotate(o.turn || 0); words(o.label, 0, 0, 16, '#8dff9a'); ctx.restore();
+  }
+  for (const s of MAP.solids) {
+    if (s.kind === 'table') dot(s.x + 40, s.y + 48, 39, '#0007'); else box(s.x, s.y + 8, s.w, s.h, 10, '#0007');
+    if (s.kind === 'table') { dot(s.x + 40, s.y + 40, 39, '#80552f'); dot(s.x + 40, s.y + 36, 34, '#a06c3d'); }
+    if (s.kind === 'speaker') { box(s.x, s.y, s.w, s.h, 8, '#17131f'); dot(s.x + 40, s.y + 40, 26 + (calm ? 0 : Math.sin(S.t * 12) * 2), '#3b3448'); dot(s.x + 40, s.y + 40, 10, '#6b6180'); }
+    if (s.kind === 'dj') { box(s.x, s.y, s.w, s.h, 10, '#d13b7f'); dot(s.x + 60, s.y + 38, 26, '#17131f'); dot(s.x + 220, s.y + 38, 26, '#17131f'); words('DJ', s.x + 140, s.y + 40, 30, '#fff'); }
+    if (s.kind === 'bar') {
+      box(s.x, s.y, s.w, s.h, 10, '#4a2c17'); box(s.x, s.y, 44, s.h, 10, '#b97a3e');
+      for (let y = 30; y < s.h; y += 46) beer(s.x + 105, s.y + y, .8);
+    }
+  }
+  const b = MAP.pour, ready = S.bar.ready <= 0;
+  ctx.setLineDash([9, 8]); ring(b.x, b.y, b.r - 8, 1, ready ? '#ffd23f' : '#ffffff30'); ctx.setLineDash([]);
+  if (ready) words(TEXT.bar, b.x, b.y, 15, '#ffd23f'); else words(Math.ceil(S.bar.ready), b.x, b.y, 18, '#ffffff80');
+  if (S.bar.pour) ring(b.x, b.y, b.r - 8, S.bar.pour / TUNE.beer.barPour, '#fff');
+}
+function beer(x, y, k = 1) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
+  ctx.strokeStyle = '#ffe9a8'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(8, 1, 6, -1.4, 1.4); ctx.stroke();
+  box(-9, -9, 17, 20, 3, '#ffb627'); box(-10, -13, 19, 8, 4, '#fff8e7');
+  ctx.restore();
+}
+// ---------- Lighting: a dark layer with holes cut by each light, then a soft coloured glow ----------
+const glows = new Map();
+function glow(color) { // one pre-drawn soft circle per colour, much cheaper than a new gradient every frame
+  if (!glows.has(color)) {
+    const g = document.createElement('canvas'); g.width = g.height = 128;
+    const c = g.getContext('2d'), grad = c.createRadialGradient(64, 64, 0, 64, 64, 64);
+    grad.addColorStop(0, color); grad.addColorStop(.4, color + '80'); grad.addColorStop(1, color + '00');
+    c.fillStyle = grad; c.fillRect(0, 0, 128, 128);
+    glows.set(color, g);
+  }
+  return glows.get(color);
+}
+const shade = document.createElement('canvas'), SHADE = 5; // low resolution is fine for soft light
+shade.width = W / SHADE; shade.height = H / SHADE;
+const shadeCtx = shade.getContext('2d');
+function drawLights() {
+  const d = MAP.dance, t = calm ? 0 : S.t;
+  const lights = MAP.spots.map((color, i) => ({ color, r: 150,
+    x: d.x + d.w / 2 + Math.sin(t * .7 + i * 1.6) * d.w * .42,
+    y: d.y + d.h / 2 + Math.cos(t * .5 + i * 2.3) * d.h * .42 })).concat(MAP.lamps);
+
+  shadeCtx.globalCompositeOperation = 'source-over';
+  shadeCtx.clearRect(0, 0, shade.width, shade.height);
+  shadeCtx.fillStyle = S.lastHour ? '#1d0412a8' : '#07031299';
+  shadeCtx.fillRect(0, 0, shade.width, shade.height);
+  shadeCtx.globalCompositeOperation = 'destination-out';
+  const cut = (x, y, r) => shadeCtx.drawImage(glow('#ffffff'), (x - r) / SHADE, (y - r) / SHADE, r * 2 / SHADE, r * 2 / SHADE);
+  for (const l of lights) cut(l.x, l.y, l.r);
+  cut(S.p.x, S.p.y, 230); // she can always see what is coming
+  for (const c of S.cats) if (c.here && !c.dead) cut(c.x, c.y, 110);
+  for (const z of S.zombies) if (z.boss) cut(z.x, z.y, 170);
+  for (const b of S.beers) cut(b.x, b.y, 60);
+  ctx.globalAlpha = mode === 'ending' ? clamp(1 - S.endT, 0, 1) : 1; // the lights come on at the end
+  ctx.drawImage(shade, 0, 0, W, H);
+  ctx.globalAlpha = 1;
+
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  ctx.globalAlpha = .26;
+  for (const l of lights) ctx.drawImage(glow(l.color), l.x - l.r, l.y - l.r, l.r * 2, l.r * 2);
+  ctx.globalAlpha = .4; // disco ball reflections drifting around the floor
+  const b = { x: d.x + d.w / 2, y: d.y + d.h / 2 };
+  for (let i = 0; i < 42; i++) {
+    const a = i * 2.4 + t * .22, r = 60 + (i * 53) % 330;
+    oval(b.x + Math.cos(a) * r, b.y + Math.sin(a) * r, 5, 3.5, '#cfe3ff');
+  }
+  ctx.restore();
+}
+function drawPlant(o) {
+  ctx.save(); ctx.translate(o.x, o.y); oval(0, 20, 18, 6, '#0006');
+  const sway = calm ? 0 : Math.sin(S.t * 1.3 + o.x) * .05;
+  for (let i = 0; i < 7; i++) {
+    ctx.save(); ctx.rotate((i - 3) * .48 + sway); oval(0, -26, 7, 26, i % 2 ? '#2f8f57' : '#43b36d'); ctx.restore();
+  }
+  box(-13, -4, 26, 24, 5, '#d9743a'); box(-15, -7, 30, 8, 3, '#f0a05a');
+  ctx.restore();
+}
+function drawSign() {
+  const g = MAP.sign;
+  ctx.save(); ctx.shadowColor = '#ff3d9a'; ctx.shadowBlur = 18 * view.dpr; words(g.text, g.x, g.y, 34, '#ffc2e0'); ctx.restore();
+}
+function drawBall() { // hangs above everyone, so keep it see-through
+  const b = MAP.ball;
+  ctx.save(); ctx.globalAlpha = .55; ctx.translate(b.x, b.y);
+  dot(0, 0, 24, '#8d97b5');
+  for (let y = -18; y <= 18; y += 9) for (let x = -18; x <= 18; x += 9) {
+    if (x * x + y * y > 430) continue;
+    const k = (Math.sin(x * 3 + y * 5 + (calm ? 0 : S.t * 2)) + 1) / 2;
+    ctx.fillStyle = k > .7 ? '#ffffff' : k > .35 ? '#c4cde6' : '#6d7796'; ctx.fillRect(x - 4, y - 4, 8, 8);
+  }
+  ctx.restore();
+}
+// ---------- Pauli. The same head is used in the game and, bigger, in the portrait on the menus ----------
+const PAULI = { skin: '#f3c4a2', shade: '#dd9c7c', hair: '#38231c', shine: '#6b4433', dress: '#a01f49', fold: '#74142f', frame: '#6b4a2a', line: '#24101c' };
+function shape(g, d, fill, line, width = 1.3) {
+  const path = new Path2D(d);
+  if (fill) { g.fillStyle = fill; g.fill(path); }
+  if (line) { g.strokeStyle = line; g.lineWidth = width; g.lineCap = g.lineJoin = 'round'; g.stroke(path); }
+}
+function round(g, x, y, rx, ry, fill, line, width) {
+  g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, 7);
+  if (fill) { g.fillStyle = fill; g.fill(); }
+  if (line) { g.strokeStyle = line; g.lineWidth = width; g.stroke(); }
+}
+function pauliBackHair(g, sway = 0, edge) {
+  const s = sway;
+  shape(g, `M0-16C-13-17-16-7-15 3C-15 12-${17 - s} 18-${15 - s} 27Q-${11 - s} 30-7 26L8 26Q${12 + s} 30 ${16 + s} 27C${17 + s} 18 15 12 15 3C16-7 13-17 0-16Z`, edge || PAULI.hair, edge || PAULI.line, edge ? 3.2 : 1.3);
+}
+// mood: happy | hurt | tipsy | party | sad. look: how far the face turns to the side she is walking
+function pauliHead(g, mood, look = 0) {
+  const P = PAULI, x = look, close = look === 0;
+  shape(g, 'M-11-3C-11.2 5.5-6.4 13 .3 13C7 13 11.6 5.5 11.4-3C11.4-15-11-15-11-3Z', P.skin, P.line, 1.2);
+  const blush = mood === 'tipsy' ? '#f0445c88' : '#f0647055';
+  round(g, x - 6.1, 6, 2.1, 1.3, blush); round(g, x + 6.3, 6, 2.1, 1.3, blush);
+  shape(g, `M${x + .4} 2.5Q${x + 1.7} 5 ${x - .3} 5.2`, null, P.shade, .9);
+  // brows
+  const worry = mood === 'hurt' || mood === 'sad' ? 1.3 : 0;
+  shape(g, `M${x - 7.4} ${-4.6 + worry}Q${x - 4.8} -6.6 ${x - 2}${-5 - worry}M${x + 2.4}${-5 - worry}Q${x + 5.2} -6.6 ${x + 7.8} ${-4.6 + worry}`, null, P.hair, 1.1);
+  // eyes and glasses
+  if (mood === 'party') {
+    for (const o of [-4.6, 4.8]) {
+      const l = x + o;
+      shape(g, `M${l - 4.7}-3.4L${l + 4.7}-3.4L${l + 3.9} 3.2Q${l} 4.3 ${l - 3.9} 3.2Z`, '#f6efe4', P.line, .7);
+      shape(g, `M${l - 3.3}-2L${l + 3.3}-2L${l + 2.7} 2.3Q${l} 3 ${l - 2.7} 2.3Z`, '#241c2b');
+      shape(g, `M${l - 2}-1.2L${l - .4}-1.2L${l - 1.6} 1.4Z`, '#ffffff66');
+      round(g, l - 4, 1, .7, .9, '#a58bd0'); round(g, l + 3.9, -2.6, .8, .6, '#c9b27a');
+    }
+    shape(g, `M${x - .5}-1.8L${x + .8}-1.8`, null, '#f6efe4', 1.8);
+  } else {
+    for (const o of [-4.7, 5]) {
+      const l = x + o;
+      if (mood === 'hurt') shape(g, o < 0 ? `M${l - 1.6}-1.2L${l + 1.3} .4L${l - 1.6} 2` : `M${l + 1.6}-1.2L${l - 1.3} .4L${l + 1.6} 2`, null, P.line, 1.1);
+      else {
+        if (close) round(g, l, .4, 2.5, 1.7, '#fff');
+        round(g, l + (close ? 0 : .4), .5, close ? 1.5 : 1.45, close ? 1.6 : 1.9, '#4a2c1a');
+        round(g, l + .5, -.1, .5, .5, '#fff');
+        if (mood === 'tipsy') shape(g, `M${l - 2.7} .4A2.7 2.5 0 0 1 ${l + 2.7} .4Z`, P.skin, P.line, .8);
+        else shape(g, `M${l - 2.6}-.3Q${l}-2.4 ${l + 2.6}-.3`, null, P.line, .9);
+      }
+      round(g, l, .4, 4.1, 3.9, '#ffffff1f', P.frame, close ? .75 : 1.15);
+      shape(g, `M${l - 2.9}-1.6L${l - 1.6}-2.7`, null, '#ffffffaa', .7);
+    }
+    shape(g, `M${x - .4} -.4Q${x + .2}-1.2 ${x + .7}-.4M${x - 8.8}-.6L-10.8-1.2M${x + 9.1}-.6L11.2-1.2`, null, P.frame, .9);
+  }
+  // mouth
+  if (mood === 'hurt') shape(g, `M${x - 2.6} 9.4Q${x - 1.2} 7.8 ${x + .2} 9Q${x + 1.6} 10 ${x + 3} 8.6`, null, '#8f2f3f', 1.1);
+  else if (mood === 'sad') shape(g, `M${x - 2.6} 9.8Q${x + .2} 7.4 ${x + 3} 9.8`, null, '#8f2f3f', 1.1);
+  else if (mood === 'tipsy') shape(g, `M${x - 3.8} 7.4Q${x - 1.6} 10.8 ${x + .4} 9.3Q${x + 2.6} 8.6 ${x + 4.2} 6.6`, null, '#8f2f3f', 1.1);
+  else {
+    shape(g, `M${x - 4.2} 7.2Q${x + .2} 8.4 ${x + 4.6} 7.2Q${x + 3.4} 10.7 ${x + .2} 10.7Q${x - 3} 10.7 ${x - 4.2} 7.2Z`, '#fff', close ? '#c8606c' : '#a8404e', close ? .7 : .8);
+    if (close) shape(g, `M${x - 1.4} 8.1V10.1M${x + .2} 8.2V10.3M${x + 1.8} 8.1V10.1`, null, '#e6dad6', .22);
+  }
+  // hair parted in the middle, falling on both sides of the face
+  shape(g, 'M.3-16.2C-12-16.8-14.4-6-13.8 4Q-13.6 11-12.2 14C-10.6 10-11.2 4-10.5-1C-9.8-6.5-6-9.5 .3-13.2C6.6-9.5 10.2-6.5 11-1C11.6 4 11 10 12.6 14Q14 11 14.2 4C14.8-6 12.4-16.8 .3-16.2Z', P.hair, P.line, 1.1);
+  shape(g, 'M-3-14.2C-8.6-13-11.8-8.6-12.2-2.5M3.8-14.2C9.2-13 12.2-8.6 12.6-2.5', null, P.shine, 1);
+}
+function limb(g, x1, y1, x2, y2, x3, y3, width, color) { // arm or leg with a bend and an outline
+  const d = `M${x1} ${y1}Q${x2} ${y2} ${x3} ${y3}`;
+  shape(g, d, null, PAULI.line, width + 2); shape(g, d, null, color, width);
+}
+function peace(g, x, y) { // V sign with red nails
+  const P = PAULI;
+  for (const o of [-2.2, 2.2]) { shape(g, `M${x} ${y}L${x + o} ${y - 6.5}`, null, P.line, 3.2); shape(g, `M${x} ${y}L${x + o} ${y - 6.5}`, null, P.skin, 1.9); round(g, x + o, y - 7, .8, .9, '#e0243f'); }
+  round(g, x, y, 2.7, 2.6, P.skin, P.line, 1);
+}
+function drawGirl(p) {
+  if (p.safe > 0 && Math.floor(p.safe * 8) % 2) return;
+  const P = PAULI, g = ctx, party = mode === 'ending', walk = Math.sin(p.step), bob = p.step ? Math.abs(walk) * 2.5 : Math.sin(S.t * 3) * .5;
+  const mood = party ? 'party' : p.hurt > 0 ? 'hurt' : drunkness() ? 'tipsy' : 'happy', toss = clamp((p.toss || 0) / .18, 0, 1);
+  const dress = p.hurt > 0 ? '#ffd5de' : P.dress, sway = walk * 1.6;
+  g.save(); g.translate(p.x, p.y); oval(0, 16, 14, 5, '#0006'); g.scale(p.face, 1);
+  g.save(); g.translate(-.5, -19.5 - bob); pauliBackHair(g, sway, '#ffe9c9'); g.restore(); // a light edge, so she never gets lost in the crowd
+  // legs and boots
+  for (const [x, s] of [[-4, walk], [4, -walk]]) {
+    const lift = Math.max(0, s) * 3.5;
+    limb(g, x, 6, x, 9, x + s * 2, 12 - lift, 3, P.skin);
+    shape(g, `M${x + s * 2 - 2.3} ${11 - lift}h4.4v2.4q2.6.4 2.6 2.8h-7Z`, '#2a2030', P.line, 1);
+  }
+  g.translate(0, -bob);
+  g.save(); g.translate(-.5, -19.5); pauliBackHair(g, sway); g.restore();
+  // far arm swings with the walk
+  limb(g, -7, -4, -12, 0, -10.5 - walk * 2.5, 5 - Math.abs(walk), 3.6, dress); round(g, -10.5 - walk * 2.5, 6.4 - Math.abs(walk), 2, 2, P.skin, P.line, 1);
+  // burgundy wrap dress
+  shape(g, `M-7.5-6.5Q0-9 7.5-6.5L5.8 1.5Q9 6 ${10.5 + walk} 10Q0 13 ${-10.5 + walk} 10Q-9 6-5.8 1.5Z`, dress, P.line, 1.3);
+  shape(g, 'M-3.6-8L4.2-8L.8-.8Z', P.skin);
+  shape(g, 'M-3.8-7.6L.9-.6L4.4-7.6M-5.6 1.6Q0 3.2 5.6 1.6M1.5 3Q3 7 2.4 11', null, P.fold, 1);
+  // near arm: swings, throws towards where she aims, or makes the V sign at the party
+  const nearArm = () => {
+    if (party) { const y = Math.sin(S.t * 5); limb(g, 7, -4, 18, -1, 19.5, -12 + y, 3.6, dress); shape(g, `M17.4 ${-11.5 + y}h4.2`, null, '#35c3d6', 1.8); peace(g, 19.5, -15.5 + y); return; }
+    const reach = 9.5 * toss, hx = 10.5 + walk * 2.5 + (Math.cos(p.aim) * p.face * reach - (walk * 2.5) * toss), hy = 5 - Math.abs(walk) + toss * (Math.sin(p.aim) * (Math.sin(p.aim) < 0 ? 15 : 9) - 6);
+    limb(g, 7, -4, 11, 0 - toss * 3, hx, hy, 3.6, dress); round(g, hx, hy + 1.3 * (1 - toss), 2.1, 2.1, P.skin, P.line, 1);
+  };
+  const over = party || toss > 0 && Math.sin(p.aim) < -.2; // a raised arm goes in front of her hair
+  if (!over) nearArm();
+  g.save(); g.translate(-.5, -19.5); g.rotate(party ? Math.sin(S.t * 5) * .06 : mood === 'tipsy' ? Math.sin(S.t * 3) * .12 : walk * .03);
+  pauliHead(g, mood, party ? .3 : 1.3);
+  g.restore(); if (over) nearArm();
+  g.restore();
+}
+function drawPortrait(mood) { // the big Pauli on the menus
+  const el = $('face'), g = el.getContext('2d'), P = PAULI;
+  el.style.display = mood ? 'block' : 'none';
+  if (!mood) return;
+  g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, el.width, el.height);
+  g.scale(el.width / 60, el.width / 60); g.translate(30, 27);
+  const back = g.createRadialGradient(0, -4, 4, 0, 0, 29); back.addColorStop(0, '#ff5fae'); back.addColorStop(1, '#5b1f7a');
+  g.beginPath(); g.arc(0, 3, 28.5, 0, 7); g.fillStyle = back; g.fill(); g.save(); g.clip();
+  for (let i = 0; i < 16; i++) round(g, Math.cos(i * 2.4) * (17 + i % 5 * 2.4), 1 + Math.sin(i * 2.4) * (17 + i % 5 * 2.4), .9 + i % 3 * .5, .9 + i % 3 * .5, '#ffffff38');
+  g.translate(0, -2); pauliBackHair(g);
+  shape(g, 'M-4 9L-4 19L4.5 19L4.5 9Z', P.shade);
+  shape(g, 'M-22 40Q-22 21-9 18.5L-4 16.5L.6 31L4.6 16.5L9.5 18.5Q23 21 23 40Z', P.dress, P.line, 1.1);
+  shape(g, 'M-4 16.5L.6 31L4.6 16.5Q.3 19-4 16.5Z', P.skin);
+  shape(g, 'M-4.4 16.6L.6 31L5 16.6M-15 25Q-13 31-14 40M16 25Q14 31 15 40', null, P.fold, 1);
+  // long hair over the shoulders
+  shape(g, 'M-14 4C-15 14-17 20-14 30Q-10 32-9 27C-10 20-11 14-11.5 8Z', P.hair, P.line, 1); shape(g, 'M14.4 4C15.4 14 17.4 20 14.4 30Q10.4 32 9.4 27C10.4 20 11.4 14 11.9 8Z', P.hair, P.line, 1);
+  shape(g, 'M-13.4 12Q-14.6 20-12.6 27M13.8 12Q15 20 13 27', null, P.shine, .9);
+  pauliHead(g, mood, 0);
+  if (mood === 'party') { limb(g, 24, 34, 24, 26, 21.5, 19, 5, P.dress); shape(g, 'M19 19.5h5.4', null, '#35c3d6', 1.6); shape(g, 'M19 17.6h5.4', null, '#f58ad0', 1.4); g.save(); g.translate(21.5, 14); g.scale(1.25, 1.25); peace(g, 0, 0); g.restore(); }
+  g.restore(); g.beginPath(); g.arc(0, 3, 28.5, 0, 7); g.strokeStyle = '#ffd23f'; g.lineWidth = 1.4; g.stroke();
+}
+function drawWarning(z) {
+  ctx.save(); ctx.translate(z.x, z.y);
+  if (z.kind === 'bouncer') { ctx.rotate(z.dir); box(0, -z.r, 300, z.r * 2, 14, '#ff28508c'); }
+  else { ctx.globalAlpha = .7; ring(0, -8, 40 + z.think * 50, 1, '#ff5fc4'); }
+  ctx.restore();
+}
+function drawCake() {
+  ctx.save(); ctx.translate(CAKE.x, CAKE.y); oval(0, 20, 44, 11, '#0005');
+  box(-38, -8, 76, 28, 8, '#f7a8c9'); box(-38, -10, 76, 10, 5, '#fff3f8');
+  box(-25, -30, 50, 22, 7, '#ffd9e8'); box(-25, -32, 50, 9, 5, '#fff');
+  for (let i = -2; i <= 2; i++) {
+    box(i * 9 - 1.5, -44, 3, 13, 1, ['#2bd4c0', '#ff8a2b', '#a45bff'][(i + 3) % 3]);
+    oval(i * 9, -48 + Math.sin(S.t * 9 + i), 2.6, 4.4, '#ffd23f');
+  }
+  for (let i = 0; i < 7; i++) dot(-31 + i * 10.3, 8, 3, i % 2 ? '#e4003a' : '#fff');
+  ctx.restore();
+}
+function drawConfetti(w, h) {
+  const colors = ['#ff3d9a', '#ffd23f', '#2bd4c0', '#ff8a2b', '#a45bff'];
+  ctx.globalAlpha = clamp(S.endT, 0, 1);
+  for (let i = 0; i < 90; i++) {
+    const y = ((i * 97) % h + S.endT * (50 + (i * 31) % 70)) % (h + 20) - 10, x = (i * 137) % w + Math.sin(S.endT * 1.5 + i) * 16;
+    ctx.save(); ctx.translate(x, y); ctx.rotate(S.endT * 2 + i); ctx.fillStyle = colors[i % 5]; ctx.fillRect(-4, -2.5, 8, 5); ctx.restore();
+  }
+  ctx.globalAlpha = 1;
+}
+// ---------- The guys. Each type has its own outline: regular, runner (thin, leaning), gym rat (huge), bouncer (a block) and king (cape) ----------
+const LOOKS = { // everyone gets a random mix of these
+  skin: ['#f2c19c', '#dd9f72', '#b97a4e', '#8a5636'], hair: ['#2a1a12', '#5a3a1e', '#c99a45', '#17131a'],
+  shirt: ['#f4f1ea', '#3b8fe0', '#e2574f', '#25b3a3', '#f0c23a', '#e87fc0'], style: ['quiff', 'bun', 'fade', 'curls', 'slick'],
+};
+const BUILD = { // shoulders, waist, arm width, head size, lean
+  normal: { sh: 11, wa: 6, arm: 4.8, head: 1, lean: 0 }, fast: { sh: 8, wa: 5.4, arm: 3.5, head: .96, lean: .2 },
+  big: { sh: 15.5, wa: 7, arm: 7.6, head: .8, lean: 0 }, bouncer: { sh: 13, wa: 11.5, arm: 6.4, head: .9, lean: 0 }, king: { sh: 12, wa: 6.4, arm: 5, head: 1, lean: 0 },
+};
+let looksMade = 0;
+const crowd = {}; // eight different guys per type is plenty, and lets their drawings be reused
+function makeLook(kind) {
+  const list = crowd[kind] ??= [], max = kind === 'bouncer' || kind === 'king' ? 1 : 8;
+  if (list.length >= max) return list[Math.floor(Math.random() * max)];
+  const any = a => a[Math.floor(Math.random() * a.length)];
+  const look = { id: looksMade++, skin: any(LOOKS.skin), hair: any(LOOKS.hair), shirt: any(LOOKS.shirt), style: any(LOOKS.style), beard: Math.random() < .4, shades: Math.random() < .2, print: Math.floor(Math.random() * 3) };
+  if (look.shades) look.beard = false; // both together look like a balaclava
+  if (kind === 'bouncer') Object.assign(look, { skin: '#c98650', shirt: '#2a2634', style: 'bald', beard: false, shades: true });
+  if (kind === 'king') Object.assign(look, { skin: '#c98650', hair: '#17131a', shirt: '#fbf8f2', style: 'slick', beard: false, shades: true });
+  list.push(look);
+  return look;
+}
+function guyHead(g, look, kind, mood) {
+  const L = PAULI.line, { skin, hair, style } = look;
+  if (style === 'bun') round(g, -5, -11.5, 3.6, 3.4, hair, L, 1.1);
+  round(g, -7.4, .3, 1.9, 2.4, skin, L, 1);
+  shape(g, 'M-7.6-3C-7.8 4-5.6 8.4-2.6 9.2L4 9.2C6.8 8.4 8.6 4 8.4-3C8.4-11.5-7.6-11.5-7.6-3Z', skin, L, 1.2);
+  if (look.beard) shape(g, 'M-7.5 0C-7.4 5-5.4 8.4-2.6 9.2L4 9.2C6.8 8.4 8.4 5 8.4 0Q7.4 3.4 5 3.2L-1 3.2Q-5 3.6-7.5 0Z', hair);
+  // hair
+  if (style === 'quiff') shape(g, 'M-7.8 1C-10-6-8-11-3-11.6C-1-16 8-16.5 11-12.5C10.4-9 8.6-7 8.2-5C5-7.6-1-6.6-4.4-5.4Q-6-3-5.8 .6Z', hair, L, 1.1);
+  else if (style === 'bun') shape(g, 'M-7.8 1C-9.4-7-5-11.6 .6-11.4C5.4-11.4 8.8-8.4 8.4-4C5-7.6-1-7.4-4.6-5Q-6-3-5.8 .6Z', hair, L, 1.1);
+  else if (style === 'fade') { shape(g, 'M-7.6-1C-8-4-7.4-6-6.4-7L7.4-7L8.4-3Q2-6-5.4-3.4Z', hair + 'aa'); shape(g, 'M-7.4-5.4L-6.6-12.4Q1-14 8.2-12L8.6-5.4Q1-7.8-7.4-5.4Z', hair, L, 1.1); }
+  else if (style === 'curls') { for (const [x, y, r] of [[-7, -3.5, 2.8], [-6.4, -7.6, 3.2], [7.4, -7.2, 3], [-2.8, -10.6, 3.4], [2.4, -11.2, 3.4], [6, -9.6, 3]]) round(g, x, y, r, r, hair, L, 1.8); for (const [x, y, r] of [[-5, -6.6, 3], [-2, -8.6, 3.2], [2.2, -9, 3.2], [5.6, -7.6, 2.6]]) round(g, x, y, r, r, hair); }
+  else if (style === 'slick') { shape(g, 'M-7.8 3C-11-4-9-11.8-1-12C5-12.4 8.8-9 8.4-5C4-8.2-1-7.6-4.4-5.4Q-6-3-5.8 1Q-7 4-9.6 4.6Z', hair, L, 1.1); shape(g, 'M-6.6-6Q-3.4-10 3-10M-7.6-2.6Q-7-5-5.6-6.4', null, '#ffffff30', .9); }
+  else shape(g, 'M-2.4-8Q1-9.4 4-8', null, '#ffffff80', 1.4); // shiny bald head
+  // face
+  if (mood === 'dizzy') for (const x of [.2, 5.4]) shape(g, `M${x - 1.5}-2.6L${x + 1.5} .4M${x + 1.5}-2.6L${x - 1.5} .4`, null, L, 1.1);
+  else if (look.shades) { shape(g, 'M-7-2.4L-2.6-2.8', null, '#0d0b12', 1.2); shape(g, 'M-2.8-3.6H8.8L8.2-.4Q7.4 1.2 5.6 1.1Q3.6 1 3.2-1.4L2.8-1.4Q2.4 1 .4 1.1Q-1.8 1.2-2.4-.6Z', '#0d0b12', L, .6); shape(g, 'M-1.2-2.4L.2-2.4M4.8-2.4L6.2-2.4', null, '#ffffff70', .9); }
+  else {
+    for (const x of [.2, 5.6]) {
+      if (mood === 'wink' && x > 3) { shape(g, `M${x - 1.7}-1Q${x}-2.4 ${x + 1.7}-.8`, null, L, 1.1); continue; }
+      round(g, x, -1, 1.7, 1.6, '#fff'); round(g, x + .4, -.8, 1, 1.2, '#2a1a16'); shape(g, `M${x - 2}-1.7Q${x}-3 ${x + 2}-1.8`, null, L, 1);
+    }
+  }
+  if (!look.shades || mood === 'sad') shape(g, mood === 'sad' ? 'M-2.4-3.4L1.4-5.4M4.4-5.4L8-3.4' : 'M-2.2-4.2L1.8-4.4M4-5.8Q6-7 8-5.4', null, style === 'bald' ? L : hair, 1.3); // one eyebrow always up
+  shape(g, 'M3.4 .4Q4.8 2.2 3 2.6', null, '#00000040', .9);
+  if (mood === 'sad') { shape(g, 'M.6 6.8Q3 4.6 5.6 6.8', null, L, 1.2); round(g, -.6, 2.2, .9, 1.4, '#7fd0ff'); }
+  else if (mood === 'dizzy') round(g, 3, 5.8, 1.6, 1.5, '#5a2030', L, .7);
+  else if (kind === 'bouncer') shape(g, 'M.2 5.8L6 5.4', null, L, 1.3);
+  else { shape(g, 'M-1 4.4Q3.4 5.4 7.2 3.4Q7 7.4 3 7.6Q0 7.6-1 4.4Z', '#fff', L, .8); if (kind === 'king') round(g, 5.2, 5.4, .8, .9, '#ffcf3a'); } // toothpaste-ad smile
+}
+function guyBody(g, look, kind, mood, phase) { // facing right, feet at y = 16
+  const L = PAULI.line, B = BUILD[kind], { sh, wa } = B, s = Math.sin(phase), flex = Math.sin(phase * 2) * 1.2, sad = mood === 'sad';
+  const suit = kind === 'bouncer', pants = suit ? '#1d1a26' : kind === 'king' ? '#e9e2d6' : ['#2f4a7a', '#23283a', '#7b6a55'][look.print];
+  if (kind === 'king') shape(g, `M-10-8L9-8Q14 4 ${15 + s} 13Q8 10 4 14Q0 10-5 14Q-10 10-${17 - s} 13Q-15 2-10-8Z`, '#a3123a', L, 1.3);
+  for (const [x, k] of [[-wa * .55, s], [wa * .55, -s]]) { // skinny legs, always skips leg day
+    const lift = Math.max(0, k) * 3, fx = x + k * 2.6;
+    limb(g, x, 5, x, 9, fx, 12.6 - lift, suit ? 5 : 3.5, pants);
+    shape(g, `M${fx - 2.6} ${11.8 - lift}h4.6q3 .8 3 3.6h-7.6Z`, suit || kind === 'king' ? '#17131a' : '#f6f3ee', L, 1);
+  }
+  g.save(); g.rotate(B.lean);
+  const sleeve = suit || kind === 'king' ? look.shirt : look.skin, hand = (x, y, r = 2.4) => round(g, x, y, r, r, look.skin, L, 1);
+  // back arm
+  if (kind === 'big') { limb(g, -sh + 2, -4, -sh - 6, 0, -sh - 2.5, 7 + s, B.arm, sleeve); hand(-sh - 2.2, 8.6 + s, 3); }
+  else if (kind === 'fast') { limb(g, -sh + 1, -5, -sh - 5, -1 + s * 2, -sh - 1 - s * 3, 4, B.arm, sleeve); hand(-sh - 1 - s * 3, 5); }
+  else { limb(g, -sh + 1.4, -4, -sh - 3.6, 1, -sh - 1 - s * 1.5, 6, B.arm, sleeve); hand(-sh - 1 - s * 1.5, 7.2); }
+  // torso
+  shape(g, `M${-sh}-6.6Q0-11 ${sh}-6.6Q${sh + 1.6}-1 ${wa} 7.6L${-wa} 7.6Q${-sh - 1.6}-1 ${-sh}-6.6Z`, look.shirt, L, 1.3);
+  if (kind === 'big') { // string vest over a lot of chest
+    shape(g, `M-5.4-9L-9.4-8Q-9-2-13-1.6Q-15.6-4-15-6.6ZM5.4-9L9.4-8Q9-2 13-1.6Q15.6-4 15-6.6ZM-5.4-9Q0 4 5.4-9Z`, look.skin); shape(g, 'M-7-1Q-3 1.6 0-.6Q3 1.6 7-1M0-.6V5', null, '#00000038', 1.1);
+  } else if (suit) {
+    shape(g, 'M-4-9L5-9L.6 3Z', '#fff'); shape(g, 'M-.4-7.6L1.8-7.6L2.2 1L.7 3L-.8 1Z', '#c1121f'); shape(g, 'M-4.4-9L.6 3.4L5.4-9M.6 3.4V7.4', null, '#55506a', 1.1);
+  } else if (kind === 'king') {
+    shape(g, 'M-5-9.4L6-9.4L2.6 6L-1 6Z', look.skin); shape(g, 'M-1.6-2Q.8-.6 3-2', null, '#00000038', 1); shape(g, 'M-4.4-8.6Q.6-1.6 5.4-8.6', null, '#ffcf3a', 1.5); round(g, .6, -4.2, 1.8, 1.8, '#ffcf3a', L, .7);
+  } else if (kind === 'fast') { // open flowery shirt
+    shape(g, 'M-3-9L4-9L2.4 7.4L-1 7.4Z', look.skin); for (const [x, y] of [[-5.6, -4], [-4.4, 1.6], [-3.4, 5.6], [5.6, -4.6], [5, 1], [3.8, 5]]) round(g, x, y, 1.1, 1.1, '#ffffffb0');
+  } else {
+    shape(g, 'M-8-3.4Q-4 .8 0-2Q4 .8 8-3.4', null, '#00000038', 1.1); shape(g, 'M-3.4-9Q.4-6 4-9Z', look.skin);
+    if (look.print === 1) shape(g, `M${-wa - 2.4} 2.6H${wa + 2.4}`, null, '#ffffff90', 1.8); if (look.print === 2) shape(g, 'M-2 2.6L.4 5.4L3.4 1.6', null, '#ffffffb0', 1.3);
+  }
+  // front arm
+  if (sad) { limb(g, sh - 1.4, -4, sh + 1.4, 1, sh - 1, 7, B.arm, sleeve); hand(sh - 1, 8.4); }
+  else if (kind === 'big') { limb(g, sh - 2, -4, sh + 9, 0, sh + 3.5, -9 - flex, B.arm, sleeve); round(g, sh + 4.6, -3.4, 3.4, 2.6, look.skin); hand(sh + 3, -11 - flex, 3); }
+  else if (kind === 'fast') { limb(g, sh - 1, -5, sh + 3, 0, sh + 7, -4 - flex, B.arm, sleeve); shape(g, `M${sh + 5} ${-12 - flex}h5.4l-1 8.6h-3.4Z`, '#ffb14a', L, .9); shape(g, `M${sh + 8.4} ${-12 - flex}l2-4`, null, '#e0243f', 1.1); hand(sh + 7.4, -5.6 - flex, 2.1); } // never lets go of his drink
+  else if (suit) { limb(g, sh - 1.6, -4, sh + 4, 1, sh - 1 + s * 1.5, 6, B.arm, sleeve); hand(sh - 1 + s * 1.5, 7.4, 2.8); }
+  else if (kind === 'king') { limb(g, sh - 1.4, -4, sh + 5, -2, sh + 5, -9 - flex, B.arm, sleeve); shape(g, `M${sh + 5} ${-9 - flex}V${-19 - flex}`, null, '#2f8a4a', 1.4); round(g, sh + 5, -20.5 - flex, 3, 3, '#e0243f', L, 1); shape(g, `M${sh + 3.6} ${-20.6 - flex}q1.4 1.8 2.8 0`, null, '#8f1030', .9); hand(sh + 5, -10.4 - flex); }
+  else { limb(g, sh - 1.4, -4, sh + 7, -1, sh + 4, -9 - flex, B.arm, sleeve); round(g, sh + 4, -3.4, 2.4, 1.7, look.skin); hand(sh + 3.6, -10.6 - flex); }
+  if (!suit && kind !== 'king' && kind !== 'big') for (const e of [-1, 1]) round(g, e * (sh - .8), -4.6, B.arm * .62, B.arm * .58, look.shirt, null); // short sleeves
+  // neck and head
+  shape(g, `M-2.6-13L-3-8.4Q.4-6.8 3.8-8.4L3.4-13Z`, look.skin);
+  g.translate(.4, sad ? -16 : -17.6); g.scale(B.head, B.head); g.rotate(-B.lean + (sad ? .16 : 0));
+  guyHead(g, look, kind, mood);
+  if (suit) shape(g, 'M-7.6 1.6q-2 2.6-.4 5', null, '#e8e8f0', .9);
+  if (kind === 'king') shape(g, 'M-7-10L-8.6-19.4L-3.6-14.4L.4-21.4L4.4-14.4L9.4-19.4L7.8-10Q.4-12-7-10Z', '#ffcf3a', L, 1.2);
+  g.restore();
+}
+const sprites = new Map(), POSES = 6; // each pose is drawn once and reused, so a crowd stays cheap on a phone
+let spriteScale = 0;
+function guySprite(z, mood, frame, white) {
+  const scale = Math.ceil(view.scale * view.dpr * z.r / 14 * 4) / 4;
+  if (spriteScale !== view.scale * view.dpr) { sprites.clear(); spriteScale = view.scale * view.dpr; }
+  const key = z.look.id + mood + frame + (white ? 'w' : '');
+  let s = sprites.get(key);
+  if (!s) {
+    s = document.createElement('canvas'); s.width = Math.ceil(64 * scale); s.height = Math.ceil(64 * scale);
+    const g = s.getContext('2d'); g.scale(scale, scale); g.translate(32, 45);
+    guyBody(g, z.look, z.kind, mood, frame / POSES * 6.283);
+    if (white) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = '#ffffffd0'; g.fillRect(-32, -45, 64, 64); }
+    if (sprites.size > 260) sprites.clear(); // keeps memory low on older phones
+    sprites.set(key, s);
+  }
+  return s;
+}
+function drawZombie(z) {
+  const k = z.r / 14, stunned = z.state === 'dizzy' || z.stun > 0;
+  if (z.state === 'aim') drawWarning(z);
+  const mood = stunned ? 'dizzy' : z.sayFor > 0 && !z.look.shades ? 'wink' : 'flirt', frame = stunned ? 0 : Math.floor(z.wob * 1.6 / 6.283 * POSES) % POSES;
+  const jolt = Math.max(0, z.jolt || 0) / .16, push = jolt * (z.boss ? 3 : 8);
+  ctx.save(); ctx.translate(z.x, z.y); oval(0, 15.5 * k, (BUILD[z.kind].sh + 2) * k, 5 * k, '#0006');
+  ctx.translate(Math.cos(z.from || 0) * push, Math.sin(z.from || 0) * push);
+  ctx.scale((S.p.x < z.x ? -k : k) * (1 + jolt * .1), k * (1 - jolt * .1)); ctx.rotate(Math.sin(z.wob) * .05);
+  ctx.drawImage(guySprite(z, mood, frame, z.flash > 0), -32, -45, 64, 64);
+  ctx.restore();
+  if (stunned) for (let i = 0; i < 3; i++) words('⭐', z.x + Math.cos(S.t * 5 + i * 2.1) * 24, z.y - z.r * 2.3 + Math.sin(S.t * 5 + i * 2.1) * 7, 14, '#ffd23f');
+  if (z.kind === 'big' && z.hp < z.max) { box(z.x - 20, z.y - z.r * 2.7, 40, 5, 2, '#0009'); box(z.x - 20, z.y - z.r * 2.7, 40 * Math.max(0, z.hp / z.max), 5, 2, '#ff4f79'); }
+}
+function drawRejected(f) { // turned down: he slumps, shrinks and fades away
+  const k = f.life / .7, s = f.guy.r / 14 * (.75 + .25 * k);
+  ctx.save(); ctx.globalAlpha = clamp(k * 1.6, 0, 1); ctx.translate(f.x, f.y + (1 - k) * 4); ctx.rotate(f.side * (1 - k) * .35); ctx.scale(-f.side * s, s);
+  ctx.drawImage(guySprite(f.guy, 'sad', 0), -32, -45, 64, 64); ctx.restore();
+}
+function drawBubble(text, x, y, left, right) { // stays inside the visible part of the room
+  ctx.font = '700 13px ui-rounded, system-ui, sans-serif';
+  const w = ctx.measureText(text).width + 18, bx = clamp(x - w / 2, left + 4, Math.max(left + 4, right - w - 4));
+  box(bx, y - 26, w, 23, 11, '#fffffff0');
+  ctx.beginPath(); ctx.moveTo(clamp(x - 5, bx + 8, bx + w - 18), y - 4); ctx.lineTo(x, y + 4); ctx.lineTo(clamp(x + 5, bx + 18, bx + w - 8), y - 4); ctx.fill();
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#2a1238'; ctx.fillText(text, bx + w / 2, y - 14);
+}
+const COATS = { // main fur, light parts, markings, eyes, collar
+  scratch: { fur: '#f0913f', light: '#ffe3bd', mark: '#c9611f', eye: '#6fa53a', collar: '#e0243f' }, // Gloria, ginger tabby
+  fetch: { fur: '#93a3bf', light: '#ffffff', mark: '#7385a5', eye: '#e0a02c', collar: '#2f7fd0' },    // Yisus, grey and white, with a little beer barrel
+  lure: { fur: '#5f5280', light: '#8e7fb5', mark: '#473c63', eye: '#ffd84a', collar: '#ffcf3a' },     // Varo, dark purple, with a bow tie
+};
+function catHead(g, c, mood) {
+  const { fur, light, mark, eye } = COATS[c.kind], L = PAULI.line;
+  shape(g, 'M-8.4-2L-8.6-12.6Q-4.6-11-2.4-7.4L3-7.4Q5.4-11 9.4-12.6L9-2Z', fur, L, 1.2);
+  shape(g, 'M-7-6.4L-7.2-10.2L-4.2-7.4ZM7.8-6.4L8-10.2L5-7.4Z', '#ff9fb0');
+  round(g, .3, 0, 9.6, 7.9, fur, L, 1.2);
+  round(g, .6, 3.4, 5.6, 3.8, light);
+  if (c.kind === 'scratch') shape(g, 'M.4-7V-3.8M-2.8-6.4L-2-3.8M3.6-6.4L2.8-3.8M-9-.6L-6.4 0M-8.6 2.4L-6.2 2M9.6-.6L7 0M9.2 2.4L6.8 2', null, mark, 1.3);
+  if (c.kind === 'fetch') shape(g, 'M.4-7.6Q-2.4-2 .6 1Q3.6-2 .4-7.6Z', light);
+  for (const x of [-3.8, 4.6]) {
+    if (mood === 'happy') { shape(g, `M${x - 2} .2Q${x}-2.4 ${x + 2} .2`, null, L, 1.2); continue; }
+    round(g, x, -.6, 2.2, 2.5, eye, L, .8); round(g, x + .3, -.5, mood === 'attack' ? .6 : 1.2, 2, L); round(g, x + .7, -1.4, .6, .6, '#fff');
+    if (mood === 'attack') shape(g, x < 0 ? `M${x - 2.4}-3.6L${x + 1.8}-2.2` : `M${x + 2.4}-3.6L${x - 1.8}-2.2`, null, L, 1.3);
+    if (mood === 'sad') shape(g, x < 0 ? `M${x - 2}-3L${x + 1.4}-4.4` : `M${x + 2}-3L${x - 1.4}-4.4`, null, L, 1);
+  }
+  shape(g, 'M-.6 2H1.8L.6 3.3Z', '#e8677d', L, .5);
+  if (mood === 'attack') shape(g, 'M-1.6 4.2H2.8L2 6.6H-.8Z', '#7a1f32', L, .7); else shape(g, mood === 'sad' ? 'M-1 5.4Q.6 4 2.2 5.4' : 'M-2 4.2Q-.6 5.8 .6 4.2Q1.8 5.8 3.2 4.2', null, L, .9);
+  shape(g, 'M-6 2.6L-11.6 1.6M-6 4L-11.2 4.8M7.2 2.6L12.8 1.6M7.2 4L12.4 4.8', null, '#ffffffb0', .6);
+}
+function catBody(g, c, pose) { // facing right, feet at y = 10
+  const { fur, light, mark, collar } = COATS[c.kind], L = PAULI.line, s = Math.sin(c.step), wag = Math.sin(S.t * (pose === 'run' ? 9 : 3)) * 3;
+  const paw = (x, y, lx, ly) => { limb(g, x, y, (x + lx) / 2, (y + ly) / 2, lx, ly, 3.4, fur); round(g, lx + .6, ly + .3, 2.1, 1.5, light, L, .8); };
+  if (pose === 'sit') {
+    limb(g, -7, 7, -16, 8, -14, -2 + wag, 3.4, fur); if (c.kind !== 'lure') round(g, -14, -2.4 + wag, 1.7, 2, light);
+    shape(g, 'M-9 9.6C-12 2-6-6 1-6C7-6 8.6 2 8 9.6Q0 11.6-9 9.6Z', fur, L, 1.2);
+    shape(g, 'M2-4C6-3 7 3 6 8.6Q3 9.8 0 8.6C-1 3-.6-2 2-4Z', light);
+    if (c.kind === 'scratch') shape(g, 'M-7.4-.6L-3.6 .8M-8.8 2.6L-4.8 3.6M-9 6L-5.4 6.4', null, mark, 1.4);
+    round(g, -4, 9.4, 3, 1.7, light, L, .8); round(g, 1.4, 9.4, 2.4, 1.6, light, L, .8); round(g, 6, 9.4, 2.4, 1.6, light, L, .8);
+    g.translate(2.4, -9.6);
+  } else {
+    const jump = pose === 'pounce'; if (jump) g.rotate(-.35);
+    limb(g, -10, 0, -18, 0, -17, -9 + wag, 3.4, fur); if (c.kind !== 'lure') round(g, -17, -9.6 + wag, 1.7, 2, light);
+    paw(-7, 4, -7 - s * 4, 9.4 - Math.max(0, s) * 2); paw(5, 4, 5 + s * 4, 9.4 - Math.max(0, -s) * 2);
+    shape(g, 'M-12 1C-12-5-6-5.6 0-5C7-5.6 10-3 9.4 2C9 6.6 5 6.8-1 6.6C-8 7-12 6.4-12 1Z', fur, L, 1.2);
+    shape(g, 'M-7 5.4Q0 7 7 5Q2 3.4-7 5.4Z', light);
+    if (c.kind === 'scratch') shape(g, 'M-8.4-4L-7.6-.6M-5-4.6L-4.4-1M-1.6-4.6L-1.2-1.2', null, mark, 1.5);
+    paw(-4, 4, -4 + s * 4, 9.4 - Math.max(0, -s) * 2);
+    if (jump) { paw(8, 1, 17, -4); shape(g, 'M18.4-6.6L20.6-8.4M19.4-4.8L22-5.6M19.2-3L21.6-2.6', null, '#fff', 1.1); } else paw(8, 4, 8 - s * 4, 9.4 - Math.max(0, s) * 2);
+    g.translate(9.4, -7.4); if (jump) g.rotate(.35);
+  }
+  shape(g, 'M-4.4 7.4Q.6 10 5.4 7', null, L, 3.6); shape(g, 'M-4.4 7.4Q.6 10 5.4 7', null, collar, 2.1);
+  if (c.kind === 'scratch') round(g, .8, 10, 1.5, 1.5, '#ffcf3a', L, .7);
+  if (c.kind === 'fetch') { g.beginPath(); g.roundRect(-2.8, 8.2, 7.2, 5, 1.6); g.fillStyle = '#a5642f'; g.fill(); g.strokeStyle = L; g.lineWidth = .9; g.stroke(); shape(g, 'M-1 8.4V13M2.6 8.4V13', null, '#ffcf5a', .9); }
+  if (c.kind === 'lure') shape(g, 'M.6 9.6L-3.4 7.4V12ZM.6 9.6L4.6 7.4V12Z', '#e0243f', L, .8);
+}
+function drawCat(c) {
+  if (!c.here || c.dead || (c.safe > TUNE.cat.safe - 1.5 && Math.floor(c.safe * 10) % 2)) return;
+  if (c.step !== c.stepSeen) { c.stepSeen = c.step; c.movedAt = S.t; }
+  const party = mode === 'ending', moving = S.t - (c.movedAt ?? -1) < .12, strike = c.kind === 'scratch' && c.free && !party && c.cd > TUNE.cat.scratchEvery - .22;
+  const pose = !c.free ? 'sit' : strike ? 'pounce' : moving ? 'run' : 'sit';
+  ctx.save(); ctx.translate(c.x, c.y);
+  if (!c.free) { box(-25, -26, 50, 46, 5, '#4a2c17'); box(-21, -22, 42, 38, 3, '#2a1710'); }
+  oval(0, 10, 12, 3.6, '#0006');
+  ctx.save(); if (c.free) ctx.scale(c.face * 1.08, 1.08);
+  if (pose === 'run') ctx.translate(0, -Math.abs(Math.sin(c.step)) * 2.5);
+  catBody(ctx, c, pose); catHead(ctx, c, !c.free ? 'sad' : strike ? 'attack' : party || S.decoy === c ? 'happy' : 'calm');
+  ctx.restore();
+  if (!c.free) { // wooden crate with bars
+    for (const x of [-14, -5, 5, 14]) { shape(ctx, `M${x}-22V16`, null, PAULI.line, 4); shape(ctx, `M${x}-22V16`, null, '#d9b382', 2.2); }
+    ctx.lineJoin = 'round'; ctx.strokeStyle = PAULI.line; ctx.lineWidth = 6; ctx.strokeRect(-23, -24, 46, 42); ctx.strokeStyle = '#b97a3e'; ctx.lineWidth = 3.6; ctx.strokeRect(-23, -24, 46, 42);
+  }
+  ctx.restore();
+  if (c.free && !party) for (let i = 0; i < TUNE.cat.lives; i++) dot(c.x + (i - 3) * 5.5, c.y - 28, 2.2, i < c.lives ? '#ff6b8f' : '#0008');
+  if (c.carry) beer(c.x + c.face * 19, c.y + 2, .8);
+  if (S.decoy === c) { ctx.globalAlpha = .5; ring(c.x, c.y, 30 + (S.t * 60) % 40, 1, '#ffd23f'); ctx.globalAlpha = 1; }
+  if (!c.free) {
+    words(TEXT.meow, c.x, c.y - 38 + Math.sin(S.t * 5) * 3, 16, '#ffd23f');
+    if (c.rescue) ring(c.x, c.y, 40, c.rescue / TUNE.cat.rescue, '#ffd23f');
+  }
+}
+
+function draw() {
+  const { w, h, dpr } = view, p = S.p, drunk = drunkness();
+  const party = mode === 'ending' ? clamp(S.endT / 2.5, 0, 1) ** 2 : 0; // slow zoom, leaving room for the message below
+  const scale = view.scale * (1 + .8 * party);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = '#0c0616'; ctx.fillRect(0, 0, w, h);
+  // Follow the player, stopping at the walls when the room is bigger than the screen
+  const hw = w / scale / 2, hh = h / scale / 2;
+  const camX = hw * 2 > W ? W / 2 : clamp(p.x, hw, W - hw), camY = hh * 2 > H ? H / 2 : clamp(p.y, hh - 75, H - hh) + party * hh * .42; // extra room at the top so the health bar does not cover the sign
+  ctx.save();
+  ctx.translate(w / 2, h / 2);
+  if (S.shake > 0) { const t = performance.now() / 1000, q = S.shake ** 2 * 9; ctx.translate(Math.sin(t * 61) * q, Math.cos(t * 53) * q); }
+  if (drunk && !calm) { ctx.rotate(Math.sin(S.t * 1.7) * .09 * drunk); const z = 1 + Math.sin(S.t * 2.3) * .05 * drunk; ctx.scale(z, z); }
+  ctx.scale(scale, scale); ctx.translate(-camX, -camY);
+
+  drawRoom();
+  for (const b of S.beers) if (b.life > 4 || Math.floor(b.life * 6) % 2) beer(b.x, b.y + Math.sin(S.t * 4 + b.x) * 2, 1.2);
+  const cast = [...S.zombies.map(z => [z.y, drawZombie, z]), [p.y, drawGirl, p], ...S.cats.map(c => [c.y, drawCat, c]), ...MAP.plants.map(o => [o.y, drawPlant, o])];
+  if (mode === 'ending') cast.push([CAKE.y, drawCake]);
+  cast.sort((a, b) => a[0] - b[0]);
+  for (const [, fn, o] of cast) fn(o);
+  drawLights(); drawSign(); drawBall();
+  if (mode !== 'ending') { // which way she is facing
+    ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.aim); ctx.fillStyle = S.target ? '#ffd23f' : '#ffffff59'; // bright when she has someone to hit
+    ctx.beginPath(); ctx.moveTo(44, 0); ctx.lineTo(31, -8); ctx.lineTo(35, 0); ctx.lineTo(31, 8); ctx.fill(); ctx.restore();
+  }
+  for (const z of S.zombies) if (z.sayFor > 0) drawBubble(z.say, z.x, z.y - z.r * (z.kind === 'king' ? 2.9 : 2.2), camX - hw, camX + hw);
+  for (const c of S.caps) { dot(c.x, c.y, 5, '#fff3b0'); dot(c.x, c.y, 3, '#e63946'); }
+  for (const s of S.shots) { dot(s.x, s.y, 14, '#ff5fc470'); words('🌹', s.x, s.y, 20, '#fff'); }
+  for (const f of S.fx) {
+    ctx.globalAlpha = clamp(f.life * 3, 0, 1);
+    if (f.guy) drawRejected(f);
+    else if (f.spark !== undefined) { ctx.strokeStyle = '#fff3b0'; ctx.lineWidth = 2.4; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(f.x, f.y); ctx.lineTo(f.x + Math.cos(f.spark) * 7, f.y + Math.sin(f.spark) * 7); ctx.stroke(); }
+    else if (f.text) words(f.text, f.x, f.y, 20, '#9dff8a');
+    else if (f.say) drawBubble(f.say, f.x, f.y, camX - hw, camX + hw);
+    else if (f.disco) {
+      const k = 1 - f.life / .55, r = TUNE.blast.radius * Math.min(1, k * 1.8);
+      ctx.globalAlpha = (1 - k) * .75;
+      for (let i = 0; i < 12; i++) {
+        const a = i * .5236 + k; ctx.fillStyle = ['#ff3d9a', '#ffd23f', '#2bd4c0'][i % 3];
+        ctx.beginPath(); ctx.moveTo(f.x, f.y); ctx.arc(f.x, f.y, r, a, a + .3); ctx.fill();
+      }
+      ring(f.x, f.y, r, 1, '#fff');
+    }
+    else if (f.wave) ring(f.x, f.y, 115 * (1 - f.life / .35) + 10, 1, '#ffcf4a');
+    else if (f.claw) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; for (const o of [-7, 0, 7]) { ctx.beginPath(); ctx.moveTo(f.x + o - 5, f.y - 14); ctx.lineTo(f.x + o + 5, f.y + 10); ctx.stroke(); } }
+    else dot(f.x, f.y, 4, f.color);
+  }
+  ctx.globalAlpha = 1;
+  ctx.restore();
+
+  for (const c of S.cats) { // arrows towards trapped cats that are off screen
+    if (!c.here || c.free || c.dead) continue;
+    const dx = (c.x - camX) * scale, dy = (c.y - camY) * scale, ex = w / 2 - 34, ey = h / 2 - 90;
+    const k = Math.max(Math.abs(dx) / ex, Math.abs(dy) / ey);
+    if (k > 1) {
+      const ax = w / 2 + dx / k, ay = h / 2 + dy / k;
+      ctx.save(); ctx.translate(ax, ax > w - 125 ? Math.min(ay, h - 215) : ay); dot(0, 0, 17, '#ffd23f'); words('🐱', 0, 1, 18, '#000');
+      ctx.rotate(Math.atan2(dy, dx)); ctx.fillStyle = '#ffd23f'; ctx.beginPath(); ctx.moveTo(29, 0); ctx.lineTo(17, -9); ctx.lineTo(17, 9); ctx.fill(); ctx.restore();
+    }
+  }
+  if (p.hurt > 0) { ctx.fillStyle = `rgba(255,40,80,${p.hurt * .8})`; ctx.fillRect(0, 0, w, h); }
+  if (stick.id !== null && mode === 'play') { dot(stick.ox, stick.oy, STICK_R, '#ffffff1c'); dot(stick.ox + stick.x * STICK_R, stick.oy + stick.y * STICK_R, 24, '#ffffff55'); }
+
+  if (mode === 'ending') drawConfetti(w, h);
+
+  const boss = S.zombies.filter(z => z.boss).pop();
+  $('boss').style.display = boss ? 'block' : 'none';
+  if (boss) { $('bossname').textContent = boss.boss; $('bosshp').style.width = clamp(boss.hp / boss.max, 0, 1) * 100 + '%'; }
+  const full = S.charge / TUNE.blast.kills;
+  $('blast').style.setProperty('--full', full * 360 + 'deg'); $('blast').classList.toggle('ready', full >= 1);
+  $('xp').style.width = clamp(S.xp / xpNeeded(), 0, 1) * 100 + '%';
+  $('hp').style.width = clamp(p.hp / maxHp(), 0, 1) * 100 + '%';
+  $('clock').textContent = clockText();
+  $('kills').textContent = '🎃 ' + S.kills;
+  $('tipsy').textContent = '🍺'.repeat(Math.ceil(S.tipsy)) + (drunk ? ' 🥴' : '');
+}
+
+// ---------- Screens and main loop ----------
+let toastTimer;
+function toast(text) {
+  $('toast').textContent = text; $('toast').style.opacity = 1;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').style.opacity = 0, 2400);
+}
+function show(title, body, buttons, look = '', mood = '') {
+  drawPortrait(mood);
+  const shownAt = performance.now();
+  $('title').textContent = title; $('body').textContent = body;
+  $('buttons').replaceChildren(...buttons.map(b => {
+    const el = document.createElement('button');
+    el.className = b.look || '';
+    if (b.icon) {
+      const icon = document.createElement('span'), words = document.createElement('span'), name = document.createElement('b');
+      icon.className = 'icon'; icon.textContent = b.icon; name.textContent = b.text; words.append(name, b.note);
+      el.append(icon, words);
+    } else el.textContent = b.text;
+    // Ignore taps for a moment: her thumb is usually still on the screen
+    el.addEventListener('click', () => { if (performance.now() - shownAt > 350) { sfx('tap'); b.run(el); } });
+    return el;
+  }));
+  $('screen').className = look || (mood ? 'portrait' : ''); $('screen').style.display = 'flex';
+}
+function resume() { mode = 'play'; $('screen').style.display = 'none'; $('hud').style.display = 'block'; }
+function play() { reset(); resume(); toast(TEXT.start); }
+function pause() { mode = 'paused'; releaseStick(); show(TEXT.paused, '', [{ text: TEXT.resume, run: resume }, { text: TEXT.restart, run: play, look: 'quiet' }]); }
+function lose() {
+  mode = 'over'; releaseStick(); sfx('lose');
+  show(TEXT.lostTitle, TEXT.lost(clockText(), S.kills), [{ text: TEXT.revive, run: revive }, { text: TEXT.restart, run: play, look: 'quiet' }], '', 'sad');
+}
+function thrownOut() { // no second chance here: back to the start of the night
+  mode = 'over'; releaseStick(); sfx('lose');
+  show(TEXT.outTitle, TEXT.out(clockText()), [{ text: TEXT.restart, run: play }], '', 'sad');
+}
+function revive() { // carry on from the same moment, so she can always reach the ending
+  const p = S.p;
+  S.revived++; p.hp = maxHp(); p.safe = 2.5; S.charge = TUNE.blast.kills; S.shots = []; S.tipsy = 0;
+  S.zombies = S.zombies.filter(z => z.boss || dist(z, p) > 260);
+  for (const z of S.zombies) if (z.boss) { z.state = 'walk'; z.think = 2.5; }
+  S.fx.push({ x: p.x, y: p.y, vx: 0, vy: 0, life: .35, wave: true });
+  resume();
+}
+function openPick() {
+  S.picks--;
+  const open = UPGRADES.filter(u => lv(u.id) < u.max);
+  if (!open.length) return;
+  for (let i = open.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [open[i], open[j]] = [open[j], open[i]]; }
+  S.options = open.slice(0, 3);
+  mode = 'pick'; releaseStick(); sfx('level');
+  let chosen = null; // a tap only selects, so a slip of the thumb never costs an upgrade
+  show(TEXT.pickTitle, TEXT.pickBody, [...S.options.map(u => ({
+    icon: u.icon, text: u.name + (lv(u.id) ? ' ' + (lv(u.id) + 1) : ''), note: u.text, look: 'card', run: el => {
+      chosen = u.id;
+      for (const b of $('buttons').children) { b.classList.toggle('picked', b === el); b.disabled = false; }
+    },
+  })), { text: TEXT.confirm, look: 'confirm', run: () => { if (chosen) { choose(chosen); resume(); } } }], 'picking');
+  $('buttons').lastElementChild.disabled = true;
+}
+function choose(id) {
+  S.up[id] = lv(id) + 1; sfx('choose');
+  if (id === 'heart') S.p.hp += 20;
+  if (id === 'cats') for (const c of S.cats) c.lives = TUNE.cat.lives;
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden && mode === 'play') pause(); });
+
+// ---------- Sound: everything is made here with code, there are no audio files ----------
+const SOUND = { music: .5, effects: .9 }; // volumes, from 0 to 1
+const LOUD = .94; // the busiest moment just fits without distorting
+let ac = null, muted = false, out = {}, noiseBuf;
+try { muted = localStorage.getItem('pauli-mute') === '1'; } catch { /* private window */ }
+function buildAudio(context) {
+  ac = context;
+  const gain = v => { const g = ac.createGain(); g.gain.value = v; return g; }, limit = ac.createDynamicsCompressor();
+  limit.threshold.value = -14; limit.ratio.value = 8; limit.attack.value = .003; limit.release.value = .2;
+  out = { master: gain(muted ? 0 : LOUD), music: gain(SOUND.music), effects: gain(SOUND.effects), door: ac.createBiquadFilter() };
+  out.door.type = 'lowpass'; out.door.frequency.value = 700; // menus sound like the club heard from the street
+  out.music.connect(out.door).connect(limit); out.effects.connect(limit); limit.connect(out.master).connect(ac.destination);
+  noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
+  const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+}
+const hz = note => 440 * 2 ** ((note - 69) / 12);
+function shapeGain(t, d, v, a) { const g = ac.createGain(); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(v * .06, t + d * .85); g.gain.linearRampToValueAtTime(0, t + d); return g; }
+// f: pitch, to: pitch it slides to, d: seconds, v: volume, cut: how bright
+function tone(t, { f, to, type = 'square', d = .15, v = .2, a = .004, cut, bus = out.effects, bend = 0 }) {
+  const o = ac.createOscillator(), g = shapeGain(t, d, v, a);
+  o.type = type; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + d); o.detune.value = bend;
+  if (cut) { const l = ac.createBiquadFilter(); l.type = 'lowpass'; l.frequency.value = cut; o.connect(l).connect(g); } else o.connect(g);
+  g.connect(bus); o.start(t); o.stop(t + d + .02);
+}
+function hiss(t, { f = 6000, to, kind = 'highpass', q = .7, d = .08, v = .2, a = .002, bus = out.effects }) {
+  const s = ac.createBufferSource(), l = ac.createBiquadFilter(), g = shapeGain(t, d, v, a);
+  s.buffer = noiseBuf; s.loop = true; l.type = kind; l.Q.value = q; l.frequency.setValueAtTime(f, t); if (to) l.frequency.exponentialRampToValueAtTime(to, t + d);
+  s.connect(l).connect(g).connect(bus); s.start(t, Math.random() * .8); s.stop(t + d + .02);
+}
+function meow(t, pitch, d = .45, v = .5) { // a buzzy voice whose mouth opens and closes
+  const o = ac.createOscillator(), mouth = ac.createBiquadFilter(), g = shapeGain(t, d, v, .05);
+  o.type = 'sawtooth'; o.frequency.setValueAtTime(pitch * .8, t); o.frequency.linearRampToValueAtTime(pitch * 1.25, t + d * .35); o.frequency.linearRampToValueAtTime(pitch * .7, t + d);
+  mouth.type = 'bandpass'; mouth.Q.value = 2.2; mouth.frequency.setValueAtTime(700, t); mouth.frequency.linearRampToValueAtTime(2100, t + d * .4); mouth.frequency.linearRampToValueAtTime(800, t + d);
+  o.connect(mouth).connect(g).connect(out.effects); o.start(t); o.stop(t + d + .02);
+}
+const VOICE = { scratch: 640, fetch: 500, lure: 400 }; // Gloria high, Yisus middle, Varo deep
+const run = (t, notes, gap, o) => notes.forEach((n, i) => tone(t + i * gap, { f: hz(n), ...o }));
+const EFFECTS = {
+  toss: t => hiss(t, { f: 1400, to: 4200, kind: 'bandpass', q: 1, d: .12, v: .5 }),
+  hit: t => { tone(t, { f: 1900 + Math.random() * 500, type: 'triangle', d: .08, v: .3 }); tone(t, { f: 260, to: 90, type: 'sine', d: .08, v: .4 }); },
+  reject: t => { const n = 62 + Math.floor(Math.random() * 4); tone(t, { f: hz(n), to: hz(n - 2), d: .12, v: .17, cut: 2200 }); tone(t + .12, { f: hz(n - 5), to: hz(n - 12), d: .24, v: .17, cut: 2000 }); },
+  claw: t => { for (const i of [0, .035, .07]) hiss(t + i, { f: 5200, to: 2200, kind: 'bandpass', q: 1.4, d: .08, v: .7 }); },
+  hurt: t => { tone(t, { f: 330, to: 110, type: 'sawtooth', d: .24, v: .5, cut: 2400 }); hiss(t, { f: 1500, kind: 'lowpass', d: .14, v: .6 }); },
+  drink: t => { for (let i = 0; i < 3; i++) tone(t + i * .1, { f: 230 + i * 45, to: 420 + i * 60, type: 'sine', d: .09, v: .45 }); tone(t + .34, { f: 2350, type: 'triangle', d: .4, v: .16 }); tone(t + .35, { f: 3140, type: 'sine', d: .45, v: .1 }); },
+  level: t => run(t, [69, 73, 76, 81], .075, { d: .22, v: .16, cut: 5000 }),
+  choose: t => run(t, [76, 83], .07, { type: 'triangle', d: .18, v: .3 }),
+  tap: t => tone(t, { f: 880, type: 'triangle', d: .1, v: .45 }),
+  ready: t => run(t, [81, 85, 88, 93, 97], .05, { type: 'triangle', d: .25, v: .2 }),
+  blast: t => { hiss(t, { f: 300, to: 9000, kind: 'bandpass', q: .8, d: .5, v: .55, a: .02 }); tone(t, { f: 160, to: 42, type: 'sine', d: .5, v: .8 }); run(t + .05, [69, 76, 81, 85, 88, 93], .045, { type: 'sawtooth', d: .3, v: .09, cut: 6000 }); },
+  wave: t => { hiss(t, { f: 500, to: 2600, kind: 'bandpass', d: .3, v: .35, a: .03 }); tone(t, { f: 260, to: 520, type: 'sine', d: .2, v: .3 }); },
+  rush: t => { for (const i of [0, .22]) { tone(t + i, { f: 2250, type: 'square', d: .17, v: .08 }); tone(t + i, { f: 2330, type: 'square', d: .17, v: .08 }); } },
+  warn: t => { for (const i of [0, .16]) tone(t + i, { f: 196, to: 208, type: 'sawtooth', d: .14, v: .3, cut: 1400 }); },
+  rose: t => hiss(t, { f: 3200, to: 900, kind: 'bandpass', q: .9, d: .3, v: .8 }),
+  bossin: t => run(t, [45, 46, 45, 44], .16, { type: 'sawtooth', d: .3, v: .3, cut: 1500 }),
+  bossdown: t => { tone(t, { f: 220, to: 36, type: 'sawtooth', d: .8, v: .4, cut: 1800 }); hiss(t, { f: 1200, to: 200, kind: 'lowpass', d: .7, v: .5 }); run(t + .3, [69, 73, 76, 81, 85], .08, { d: .3, v: .14, cut: 5000 }); },
+  lose: t => run(t, [67, 66, 65, 64], .22, { type: 'sawtooth', d: .32, v: .2, cut: 1500 }),
+  meow: (t, kind) => meow(t, VOICE[kind]), sadcat: (t, kind) => meow(t, VOICE[kind] * .8, .6, .45),
+};
+const lastPlayed = {};
+function sfx(name, arg) { // the same sound never piles up on itself, however big the crowd is
+  if (!ac || muted || ac.state !== 'running') return;
+  const t = ac.currentTime, gap = { hit: .05, reject: .12, toss: .06, claw: .1 }[name] ?? .09;
+  if (t - (lastPlayed[name] ?? -1) < gap) return;
+  lastPlayed[name] = t; EFFECTS[name](t + .005, arg);
+}
+// Music: a disco loop written for the game, in steps of a 16th note. It grows with the night and changes for the final boss
+const SONGS = {
+  night: { bpm: 120, chords: [[45, 0, 3, 7, 10], [45, 0, 3, 7, 10], [41, 0, 4, 7, 11], [43, 0, 4, 7, 9], [45, 0, 3, 7, 10], [48, 0, 4, 7, 11], [41, 0, 4, 7, 11], [40, 0, 4, 7, 10]],
+    hook: { 0: 76, 3: 79, 6: 81, 10: 79, 12: 76, 16: 74, 19: 76, 22: 72, 26: 74, 28: 69, 32: 72, 35: 76, 38: 81, 42: 79, 44: 76, 48: 80, 51: 76, 54: 74, 56: 71 } },
+  boss: { bpm: 136, chords: [[45, 0, 3, 7, 10], [46, 0, 4, 7, 9], [45, 0, 3, 7, 10], [44, 0, 3, 6, 9]], hook: { 0: 69, 2: 69, 4: 72, 6: 69, 10: 75, 12: 74, 16: 70, 18: 70, 20: 74, 22: 70, 26: 77, 28: 75, 32: 69, 34: 69, 36: 72, 38: 69, 42: 76, 44: 75, 48: 80, 52: 77, 56: 74, 60: 71 } },
+  party: { bpm: 124, chords: [[48, 0, 4, 7, 11], [45, 0, 3, 7, 10], [41, 0, 4, 7, 11], [43, 0, 4, 7, 10]], hook: { 0: 79, 3: 76, 6: 79, 10: 84, 14: 83, 16: 81, 19: 79, 22: 76, 26: 72, 32: 77, 35: 81, 38: 84, 42: 81, 48: 83, 51: 79, 54: 74, 58: 79 } },
+};
+const BIRTHDAY = [[60, 3], [60, 1], [62, 4], [60, 4], [65, 4], [64, 8], [60, 3], [60, 1], [62, 4], [60, 4], [67, 4], [65, 8], [60, 3], [60, 1], [72, 4], [69, 4], [65, 4], [64, 4], [62, 4], [70, 3], [70, 1], [69, 4], [65, 4], [67, 4], [65, 12]];
+const BIRTHDAY_CHORDS = [[53, 57, 60], [52, 55, 60], [52, 55, 60], [53, 57, 60], [53, 57, 60], [53, 58, 62], [53, 57, 60], [53, 57, 60]];
+function playBirthday(t, step = .125) { // returns when it ends
+  let at = t; const bus = beat.voice = ac.createGain(); bus.connect(out.music);
+  for (const [n, len] of BIRTHDAY) { const o = { d: Math.max(.16, len * step * .95), bus }; tone(at, { f: hz(n + 12), v: .24, cut: 3800, ...o }); tone(at, { f: hz(n), type: 'triangle', v: .3, ...o }); at += len * step; }
+  BIRTHDAY_CHORDS.forEach((c, i) => { const b = t + (4 + i * 12) * step;
+    tone(b, { f: hz(c[0] - 12), type: 'sawtooth', d: .4, v: .4, cut: 700, bus });
+    for (const k of [4, 8]) { for (const n of c) tone(b + k * step, { f: hz(n), type: 'sawtooth', d: .2, v: .09, cut: 2200, bus }); hiss(b + k * step, { d: .05, v: .12, bus }); } });
+  return at;
+}
+function musicStep(name, i, t, power, bend) { // power: 0 calm, 1 normal, 2 everything
+  const song = SONGS[name], bus = out.music, bar = Math.floor(i / 16) % song.chords.length, s = i % 16, [root, ...chord] = song.chords[bar];
+  if (s % 4 === 0) { tone(t, { f: 170, to: 48, type: 'sine', d: .2, v: .62, bus }); hiss(t, { f: 2000, d: .02, v: .3, bus }); }
+  if (s === 4 || s === 12) for (const k of [0, .012]) hiss(t + k, { f: 1700, kind: 'bandpass', q: .9, d: .13, v: power ? .42 : .2, bus });
+  if (s % 4 === 2) hiss(t, { f: 7500, d: .11, v: .2, bus }); else if (power > 1 || power && s % 2 === 0) hiss(t, { f: 9000, d: .035, v: .1, bus });
+  if (s % 2 === 0) tone(t, { f: hz(root + (s % 4 === 2 ? 12 : 0)), type: 'sawtooth', d: .17, v: .36, cut: 1500, bend, bus }); // disco bass jumps octaves
+  if ([3, 6, 11, 14].includes(s) && power) for (const n of chord) tone(t, { f: hz(root + 12 + n), type: 'sawtooth', d: .14, v: .12, cut: 3200, bend, bus });
+  if (power > 1) tone(t, { f: hz(root + 24 + chord[[0, 1, 2, 3, 2, 1][i % 6]]), d: .09, v: .07, cut: 3800, bend, bus });
+  const phrase = Math.floor(i / 64) % 4, note = song.hook[i % 64];
+  if (note && power && (phrase % 2 || name !== 'night')) tone(t, { f: hz(note), d: .24, v: .19, cut: 3400, bend, bus });
+}
+const beat = { i: 0, next: 0, song: '', sang: false };
+function musicTick() {
+  if (!ac || muted || ac.state !== 'running') return;
+  const now = ac.currentTime, playing = mode === 'play' || mode === 'ending', drunk = mode === 'play' ? drunkness() : 0;
+  out.door.frequency.setTargetAtTime(!playing ? 700 : drunk ? 1800 : 18000, now, .15);
+  if (mode !== 'ending' && beat.sang) { beat.sang = false; beat.voice.disconnect(); beat.next = now + .06; } // a new game cuts the birthday song
+  if (mode === 'ending' && !beat.sang) { beat.sang = true; beat.next = playBirthday(now + .5) + .1; beat.i = 0; beat.song = 'party'; }
+  const song = mode === 'ending' ? 'party' : S.king && !S.won ? 'boss' : 'night';
+  if (song !== beat.song) { beat.song = song; beat.i = 0; }
+  if (beat.next < now) beat.next = now + .06;
+  const part = wavePart(), power = !playing ? 1 : mode === 'ending' || part === 'boss' || part === 'rush' || S.bouncer && S.zombies.some(z => z.boss) ? 2 : part === 'calm' || S.t < 8 ? 0 : 1;
+  while (beat.next < now + .25) { musicStep(song, beat.i++, beat.next, power, Math.sin(beat.next * 3) * 45 * drunk); beat.next += 15 / SONGS[song].bpm; }
+}
+function wakeSound() { // browsers only allow sound after a tap
+  const Audio = window.AudioContext || window.webkitAudioContext;
+  if (!Audio) return;
+  if (!ac) { buildAudio(new Audio()); setInterval(musicTick, 60); }
+  if (ac.state !== 'running' && !document.hidden) ac.resume().catch(() => {});
+}
+function setMuted(m) {
+  muted = m; try { localStorage.setItem('pauli-mute', m ? '1' : '0'); } catch { /* private window */ }
+  if (ac) out.master.gain.setTargetAtTime(m ? 0 : LOUD, ac.currentTime, .03);
+  $('sound').textContent = m ? '🔇' : '🔊'; $('sound').setAttribute('aria-label', m ? 'Activar sonido' : 'Silenciar');
+}
+for (const e of ['pointerup', 'touchend', 'click', 'keydown']) document.addEventListener(e, wakeSound);
+document.addEventListener('visibilitychange', () => { if (ac) document.hidden ? ac.suspend() : ac.resume().catch(() => {}); });
+document.addEventListener('keydown', e => { if (e.code === 'KeyM' && !e.repeat) setMuted(!muted); });
+$('sound').addEventListener('click', () => { setMuted(!muted); $('sound').blur(); }); // so the space bar keeps firing the disco flash
+setMuted(muted);
+
+const STEP = 1 / 60;
+let last = 0, owed = 0;
+function frame(now) {
+  owed = Math.min(owed + (now - last) / 1000, .1); last = now;
+  while (owed >= STEP) {
+    owed -= STEP;
+    S.shake = Math.max(0, (S.shake || 0) - STEP * 3);
+    if (mode === 'play' && S.pause > 0) S.pause -= STEP; // a blink of stillness on the big hits
+    else if (mode === 'play') update(STEP, readInput());
+    else if (mode === 'ending') updateEnding(STEP);
+  }
+  draw();
+  requestAnimationFrame(frame);
+}
+reset();
+show(TEXT.title, TEXT.intro, [{ text: TEXT.play, run: play }], '', 'happy');
+// Shortcuts for checking the game: open index.html#ending, index.html#portero or index.html#boss
+if (location.hash === '#ending') { resume(); startEnding(); $('screen').style.display = 'none'; }
+if (location.hash === '#boss') {
+  play(); S.t = TUNE.night - 1; S.bouncer = {}; S.level = 11;
+  for (const c of S.cats) Object.assign(c, { here: true, free: true, x: S.p.x, y: S.p.y });
+  Object.assign(S.up, { rapid: 3, double: 2, power: 2, heart: 1, cats: 1, splash: 1, pierce: 1 }); S.p.hp = maxHp();
+}
+if (location.hash === '#portero') { play(); S.t = TUNE.bouncerAt - 1; S.level = 4; Object.assign(S.up, { rapid: 2, double: 1, power: 1 }); }
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
