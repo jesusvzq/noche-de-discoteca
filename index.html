@@ -13,8 +13,8 @@
 <meta property="og:type" content="website">
 <meta property="og:title" content="Noche de discoteca">
 <meta property="og:description" content="¿Aguantará Pauli hasta el cierre?">
-<meta property="og:url" content="https://superb-chebakia-43f676.netlify.app/">
-<meta property="og:image" content="https://superb-chebakia-43f676.netlify.app/vista-previa.jpg">
+<meta property="og:url" content="https://jesusvzq.github.io/noche-de-discoteca/">
+<meta property="og:image" content="https://jesusvzq.github.io/noche-de-discoteca/vista-previa.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
@@ -40,7 +40,7 @@
     gap: 16px; padding: 24px; text-align: center; background: #120a1fd9; }
   #screen h1 { font-size: clamp(32px, 10vw, 56px); line-height: 1.05; font-weight: 900; color: #ffd23f; }
   #face { width: min(200px, 26vh); height: auto; aspect-ratio: 1; position: static; flex: none; display: none; touch-action: auto; }
-  @media (max-height: 760px) { #screen.portrait { padding-bottom: calc(104px + env(safe-area-inset-bottom)); } #face { width: 110px; } }
+  @media (max-height: 760px) { #screen.portrait { padding-bottom: calc(24px + env(safe-area-inset-bottom)); } #face { width: 110px; } }
   #screen p { max-width: 340px; font-size: 17px; line-height: 1.45; white-space: pre-line; }
   @media (max-height: 640px) { #screen.portrait { gap: 10px; padding-top: 12px; } #screen.portrait #face { width: 50px; } #screen.portrait h1 { font-size: 28px; } #screen.portrait p { font-size: 15px; line-height: 1.4; } }
   #buttons { display: flex; flex-direction: column; align-items: center; gap: 12px; width: 100%; max-width: 340px; margin-top: 8px; }
@@ -53,14 +53,13 @@
   #screen button.card.picked { background: #6d2c74; border-color: #ffd23f; box-shadow: 0 0 0 3px #ffd23f; }
   #screen button.confirm { margin-top: 6px; }
   #screen button:disabled { background: #ffffff26; color: #ffffff80; cursor: default; }
-  @media (max-height: 760px) { #screen.picking { padding: 20px 24px calc(100px + env(safe-area-inset-bottom)); gap: 10px; } #screen.picking #buttons { gap: 10px; margin-top: 0; } }
+  @media (max-height: 760px) { #screen.picking { padding: 20px 24px calc(20px + env(safe-area-inset-bottom)); gap: 10px; } #screen.picking #buttons { gap: 10px; margin-top: 0; } }
   @media (max-height: 640px) { #screen.picking h1 { font-size: 26px; } #screen.picking p { font-size: 15px; } #screen.picking button.card { padding: 8px 14px; font-size: 14px; } #screen.picking button.card b { font-size: 17px; } #screen.picking button.confirm { padding: 10px 36px; } }
   .icon { font-size: 32px; }
-  #screen.party { justify-content: flex-end; padding-bottom: calc(104px + env(safe-area-inset-bottom));
+  #screen.party { justify-content: flex-end; padding-bottom: calc(36px + env(safe-area-inset-bottom));
     background: linear-gradient(to top, #120a1ff5 44%, #120a1f00 58%); }
   #screen.party h1 { font-size: clamp(28px, 8.5vw, 48px); }
-  /* The free Netlify plan shows a badge in the bottom right corner (216 x 92), so buttons stay above it */
-  #blast { position: absolute; right: 18px; bottom: calc(104px + env(safe-area-inset-bottom)); width: 78px; height: 78px; border: 0; padding: 6px;
+  #blast { position: absolute; right: 18px; bottom: calc(24px + env(safe-area-inset-bottom)); width: 78px; height: 78px; border: 0; padding: 6px;
     border-radius: 50%; pointer-events: auto; touch-action: none; cursor: pointer; opacity: .6;
     background: conic-gradient(#ff3d9a var(--full, 0deg), #ffffff30 0); }
   #blast span { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 50%; background: #2a1238; font-size: 32px; filter: grayscale(1); }
@@ -68,7 +67,11 @@
   #blast.ready span { filter: none; background: #8a1f66; }
   #sound { position: fixed; top: calc(12px + env(safe-area-inset-top)); right: 12px; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%;
     background: #2a1238cc; font-size: 20px; cursor: pointer; touch-action: manipulation; }
-  #screen[style*="none"] ~ #sound { top: calc(104px + env(safe-area-inset-top)); opacity: .75; } /* below the bars while playing */
+  #pausebtn { position: fixed; top: calc(104px + env(safe-area-inset-top)); right: 12px; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%;
+    display: none; place-items: center; background: #2a1238cc; opacity: .75; cursor: pointer; touch-action: none; }
+  #pausebtn i { width: 14px; height: 16px; border: solid #fff; border-width: 0 5px; } /* two bars: the emoji looks different on every phone */
+  #hud[style*="block"] ~ #screen[style*="none"] ~ #pausebtn { display: grid; } /* only while playing, not in the ending */
+  #screen[style*="none"] ~ #sound { top: calc(104px + env(safe-area-inset-top)); right: 64px; opacity: .75; } /* below the bars while playing */
   .xp { height: 6px; border-radius: 3px; background: #0009; overflow: hidden; margin-top: 8px; }
   .xp i { display: block; height: 100%; width: 0; background: #2bd4c0; }
   #boss { display: none; margin-top: 10px; text-align: center; font-size: 13px; font-weight: 800; letter-spacing: 1px; text-shadow: 0 2px 6px #000; }
@@ -89,6 +92,7 @@
 <div id="screen"><canvas id="face" width="420" height="420"></canvas>
   <h1 id="title"></h1><p id="body"></p><div id="buttons"></div></div>
 <button id="sound">🔊</button>
+<button id="pausebtn" aria-label="Pausa"><i></i></button>
 <script>
 'use strict';
 
@@ -267,13 +271,15 @@ addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('keydown', e => {
   if (e.code.startsWith('Arrow')) e.preventDefault();
   if (e.code === 'Space' && mode === 'play') { e.preventDefault(); if (!e.repeat) blast(); }
-  if (e.code === 'Escape' && mode === 'play') return pause();
+  if ((e.code === 'Escape' || e.code === 'KeyP') && mode === 'play') return pause();
   keys.add(e.code);
 });
 addEventListener('keyup', e => keys.delete(e.code));
 addEventListener('blur', () => { keys.clear(); releaseStick(); });
 
 $('blast').addEventListener('pointerdown', e => { e.preventDefault(); if (mode === 'play') blast(); });
+// pointerdown, because a second finger gets no click while the first one is steering
+for (const e of ['pointerdown', 'click']) $('pausebtn').addEventListener(e, ev => { ev.preventDefault(); if (mode === 'play') pause(); });
 function readInput() {
   let x = stick.x, y = stick.y;
   if (keys.has('KeyA') || keys.has('ArrowLeft')) x -= 1;
