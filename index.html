@@ -57,6 +57,9 @@
   @media (max-height: 760px) { #screen.picking { padding: 20px 24px calc(20px + env(safe-area-inset-bottom)); gap: 10px; } #screen.picking #buttons { gap: 10px; margin-top: 0; } }
   @media (max-height: 640px) { #screen.picking h1 { font-size: 26px; } #screen.picking p { font-size: 15px; } #screen.picking button.card { padding: 8px 14px; font-size: 14px; } #screen.picking button.card b { font-size: 17px; } #screen.picking button.confirm { padding: 10px 36px; } }
   @media (max-height: 640px) and (max-width: 420px) { #screen.picking { padding-top: 112px; } } /* the title starts below the sound button */
+  #credits { display: none; position: absolute; left: 16px; right: 16px; bottom: calc(18px + env(safe-area-inset-bottom)); font-size: 13px; line-height: 1.7; color: #ffffff99; }
+  #screen.paused #credits { display: block; }
+  #credits a { color: #ffd23f; padding: 8px 4px; } /* padding: easier to tap */
   .icon { font-size: 32px; }
   #screen.party { justify-content: flex-end; padding-bottom: calc(36px + env(safe-area-inset-bottom));
     background: linear-gradient(to top, #120a1ff5 var(--text, 44%), #120a1f00 calc(var(--text, 44%) + 44px)); } /* --text: height of the message */
@@ -92,15 +95,18 @@
   <button id="blast" aria-label="Destello disco"><span>✨</span></button>
 </div>
 <div id="screen"><canvas id="face" width="420" height="420"></canvas>
-  <h1 id="title"></h1><p id="body"></p><div id="buttons"></div></div>
+  <h1 id="title"></h1><p id="body"></p><div id="buttons"></div>
+  <div id="credits"><div id="version"></div><div id="author"></div></div></div>
 <button id="sound">🔊</button>
 <button id="pausebtn" aria-label="Pausa"><i></i></button>
 <script>
 'use strict';
 
-const VERSION = '20261230111733'; // stamped by herramientas/pack.sh every time the files are prepared
+const RELEASE = '1.1'; // the version people see, on the pause screen. One more minor per upload; 2.0 only when Jesus says so
+const VERSION = '20261230112507'; // stamped by herramientas/pack.sh on every build. The update check compares this one, so keep it a plain number: published copies look for it
 
 // ---------- Personal bits ----------
+const AUTHOR = { name: 'Jesus Vazquez', link: 'https://es.linkedin.com/in/jesusvazqueznavarro' }; // link: LinkedIn address; empty shows the name without a link
 const PERSONAL = {
   name: 'Pauli',
   message: '', // optional: shown under the birthday greeting
@@ -111,7 +117,7 @@ const itIs = c => `${c.startsWith('01') ? 'Es la' : 'Son las'} ${c}`;
 const TEXT = {
   title: 'Noche de discoteca',
   intro: 'Pauli solo quería bailar en la Holiday, pero los ligones no la dejan en paz. ¿Aguantará hasta el cierre, a las 07:00?\n\nArrastra el dedo para mover a Pauli.\nElla ataca hacia donde mira.\nLa cerveza le devuelve la paciencia, pero sin pasarse...\n¡Y sus gatos necesitan ayuda!',
-  play: 'Jugar', again: 'Jugar otra vez', resume: 'Seguir', paused: 'Pausa', restart: 'Empezar de nuevo',
+  play: 'Jugar', again: 'Jugar otra vez', resume: 'Seguir', paused: 'Pausa', madeBy: 'Desarrollado por ', restart: 'Empezar de nuevo',
   lostTitle: '¡A Pauli se le acabó la paciencia!', lost: (c, k) => `${itIs(c)} y Pauli ha dado calabazas a ${k} ${k === 1 ? 'pesado' : 'pesados'}.\nPero su noche no tiene por qué acabar aquí.`,
   revive: '🍺 La penúltima',
   outTitle: '¡El portero ha echado a Pauli!', out: c => `${itIs(c)} y Pauli está en la calle.\nToca hacer cola y empezar la noche de nuevo.\n\nPista: cuando vaya a embestir, hay que apartarse hacia un lado.`,
@@ -1373,10 +1379,17 @@ function show(title, body, buttons, look = '', mood = '') {
 }
 function resume() { mode = 'play'; $('screen').style.display = 'none'; $('hud').style.display = 'block'; }
 function play() { reset(); resume(); toast(TEXT.start); }
-function pause() { mode = 'paused'; releaseStick(); show(TEXT.paused, '', [{ text: TEXT.resume, run: resume }, { text: TEXT.restart, run: play, look: 'quiet' }]); }
+function pause() { mode = 'paused'; releaseStick(); show(TEXT.paused, '', [{ text: TEXT.resume, run: resume }, { text: TEXT.restart, run: play, look: 'quiet' }], 'paused'); }
 function lose() {
   mode = 'over'; releaseStick(); sfx('lose');
   show(TEXT.lostTitle, TEXT.lost(clockText(), S.kills), [{ text: TEXT.revive, run: revive }, { text: TEXT.restart, run: play, look: 'quiet' }], '', 'sad');
+}
+{ // the footer of the pause screen
+  $('version').textContent = 'Versión ' + RELEASE;
+  const name = document.createElement(AUTHOR.link ? 'a' : 'span');
+  name.textContent = AUTHOR.name;
+  if (AUTHOR.link) Object.assign(name, { href: AUTHOR.link, target: '_blank', rel: 'noopener' });
+  $('author').append(TEXT.madeBy, name);
 }
 function caught() { // no second chance here: back to the start of the night
   mode = 'over'; releaseStick(); sfx('lose');
