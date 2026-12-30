@@ -56,9 +56,10 @@
   #screen button:disabled { background: #ffffff26; color: #ffffff80; cursor: default; }
   @media (max-height: 760px) { #screen.picking { padding: 20px 24px calc(20px + env(safe-area-inset-bottom)); gap: 10px; } #screen.picking #buttons { gap: 10px; margin-top: 0; } }
   @media (max-height: 640px) { #screen.picking h1 { font-size: 26px; } #screen.picking p { font-size: 15px; } #screen.picking button.card { padding: 8px 14px; font-size: 14px; } #screen.picking button.card b { font-size: 17px; } #screen.picking button.confirm { padding: 10px 36px; } }
+  @media (max-height: 640px) and (max-width: 420px) { #screen.picking { padding-top: 112px; } } /* the title starts below the sound button */
   .icon { font-size: 32px; }
   #screen.party { justify-content: flex-end; padding-bottom: calc(36px + env(safe-area-inset-bottom));
-    background: linear-gradient(to top, #120a1ff5 44%, #120a1f00 58%); }
+    background: linear-gradient(to top, #120a1ff5 var(--text, 44%), #120a1f00 calc(var(--text, 44%) + 44px)); } /* --text: height of the message */
   #screen.party h1 { font-size: clamp(28px, 8.5vw, 48px); }
   #blast { position: absolute; right: 18px; bottom: calc(24px + env(safe-area-inset-bottom)); width: 78px; height: 78px; border: 0; padding: 6px;
     border-radius: 50%; pointer-events: auto; touch-action: none; cursor: pointer; opacity: .6;
@@ -66,16 +67,16 @@
   #blast span { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 50%; background: #2a1238; font-size: 32px; filter: grayscale(1); }
   #blast.ready { opacity: 1; box-shadow: 0 0 22px #ff3d9a; }
   #blast.ready span { filter: none; background: #8a1f66; }
-  #sound { position: fixed; top: calc(12px + env(safe-area-inset-top)); right: 12px; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%;
-    background: #2a1238cc; font-size: 20px; cursor: pointer; touch-action: manipulation; }
-  #pausebtn { position: fixed; top: calc(104px + env(safe-area-inset-top)); right: 12px; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%;
-    display: none; place-items: center; background: #2a1238cc; opacity: .75; cursor: pointer; touch-action: none; }
+  /* Sound and pause never move: right under the bars on every screen. The boss bar leaves room for them */
+  #sound { position: fixed; top: calc(62px + env(safe-area-inset-top)); right: 12px; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%;
+    background: #2a1238cc; opacity: .85; font-size: 20px; cursor: pointer; touch-action: manipulation; }
+  #pausebtn { position: fixed; top: calc(62px + env(safe-area-inset-top)); right: 62px; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%;
+    display: none; place-items: center; background: #2a1238cc; opacity: .85; cursor: pointer; touch-action: none; }
   #pausebtn i { width: 14px; height: 16px; border: solid #fff; border-width: 0 5px; } /* two bars: the emoji looks different on every phone */
   #hud[style*="block"] ~ #screen[style*="none"] ~ #pausebtn { display: grid; } /* only while playing, not in the ending */
-  #screen[style*="none"] ~ #sound { top: calc(104px + env(safe-area-inset-top)); right: 64px; opacity: .75; } /* below the bars while playing */
   .xp { height: 6px; border-radius: 3px; background: #0009; overflow: hidden; margin-top: 8px; }
   .xp i { display: block; height: 100%; width: 0; background: #2bd4c0; }
-  #boss { display: none; margin-top: 10px; text-align: center; font-size: 13px; font-weight: 800; letter-spacing: 1px; text-shadow: 0 2px 6px #000; }
+  #boss { display: none; margin: 10px 104px 0 0; text-align: center; font-size: 13px; font-weight: 800; letter-spacing: 1px; text-shadow: 0 2px 6px #000; }
   #boss .bar { max-width: none; margin-top: 4px; }
   #boss .bar i { background: #c45bff; }
 </style>
@@ -97,7 +98,7 @@
 <script>
 'use strict';
 
-const VERSION = '20261230110139'; // stamped by herramientas/pack.sh every time the files are prepared
+const VERSION = '20261230111733'; // stamped by herramientas/pack.sh every time the files are prepared
 
 // ---------- Personal bits ----------
 const PERSONAL = {
@@ -728,14 +729,16 @@ function moveFx(dt) {
 
 // ---------- Birthday ending: lights on, cake, cats, message ----------
 const CAKE = { x: 500, y: 560 };
+const PARTY = { cats: [[-72, 6], [74, 10], [-54, -44]], top: -130, bottom: 24, side: 100 }; // Gloria, Yisus and Varo around the cake, and the space the whole scene needs
 function startEnding() {
   mode = 'ending'; releaseStick();
   S.endT = 0; S.tipsy = 0; S.jager = 0; S.decoy = null;
   for (const z of S.zombies) puff(z.x, z.y, z.color, 8);
   Object.assign(S, { zombies: [], shots: [], caps: [], beers: [] });
-  S.p.hurt = 0;
+  S.p.hurt = 0; S.p.safe = 0; // or she would keep blinking all the way to the cake
   for (const c of S.cats) Object.assign(c, { here: true, free: true, carry: false, dead: false, safe: 0, lives: TUNE.cat.lives });
   $('hud').style.display = 'none';
+  showBirthday(); $('screen').style.display = 'none'; // only to measure it; it appears once the cake has had its moment
 }
 function updateEnding(dt) {
   S.t += dt; S.endT += dt;
@@ -747,15 +750,22 @@ function updateEnding(dt) {
     o.x += (x - o.x) / d * m; o.y += (y - o.y) / d * m; o.step += dt * 11;
   };
   walk(S.p, CAKE.x, CAKE.y - 72, 260);
-  S.cats.forEach((c, i) => walk(c, CAKE.x + [-72, 74, -52][i], CAKE.y + [6, 10, 52][i], 300));
+  S.cats.forEach((c, i) => walk(c, CAKE.x + PARTY.cats[i][0], CAKE.y + PARTY.cats[i][1], 300));
   if (S.endT > .6 && Math.random() < dt * 5) {
     puff(CAKE.x + (Math.random() - .5) * 340, CAKE.y - 120 - Math.random() * 190, ['#ff3d9a', '#ffd23f', '#2bd4c0', '#ff8a2b'][Math.floor(Math.random() * 4)], 16);
   }
   moveFx(dt);
   if (S.endT > 3 && !S.told) {
-    S.told = true;
-    show(TEXT.birthday(PERSONAL.name), [PERSONAL.message, TEXT.stats(S.kills)].filter(Boolean).join('\n\n'), [{ text: TEXT.again, run: play }], 'party');
+    S.told = true; showBirthday();
   }
+}
+function showBirthday() {
+  show(TEXT.birthday(PERSONAL.name), [PERSONAL.message, TEXT.stats(S.kills)].filter(Boolean).join('\n\n'), [{ text: TEXT.again, run: play }], 'party');
+  measureBirthday();
+}
+function measureBirthday() { // where the message starts, so the camera can fit the party above it
+  S.textTop = $('title').getBoundingClientRect().top;
+  $('screen').style.setProperty('--text', view.h - S.textTop + 8 + 'px');
 }
 
 // ---------- Drawing ----------
@@ -1259,12 +1269,15 @@ function drawCat(c) {
 function draw() {
   const { w, h, dpr } = view, p = S.p, drunk = drunkness();
   const party = mode === 'ending' ? clamp(S.endT / 2.5, 0, 1) ** 2 : 0; // slow zoom, leaving room for the message below
-  const scale = view.scale * (1 + .8 * party);
+  if (mode === 'ending' && S.told) measureBirthday(); // the window may change size
+  const free = mode === 'ending' ? S.textTop - 48 : 0; // the party goes between the top edge and the message
+  const scale = mode === 'ending' ? lerp(view.scale, Math.min(view.scale * 1.9, free / (PARTY.bottom - PARTY.top), w / 2 / PARTY.side), party) : view.scale;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.fillStyle = '#0c0616'; ctx.fillRect(0, 0, w, h);
   // Follow the player, stopping at the walls when the room is bigger than the screen
   const hw = w / scale / 2, hh = h / scale / 2;
-  const camX = hw * 2 > W ? W / 2 : clamp(p.x, hw, W - hw), camY = hh * 2 > H ? H / 2 : clamp(p.y, hh - 75, H - hh) + party * hh * .42; // extra room at the top so the health bar does not cover the sign
+  let camX = hw * 2 > W ? W / 2 : clamp(p.x, hw, W - hw), camY = hh * 2 > H ? H / 2 : clamp(p.y, hh - 75, H - hh); // extra room at the top so the health bar does not cover the sign
+  if (party) { camX = lerp(camX, CAKE.x, party); camY = lerp(camY, CAKE.y + (PARTY.top + PARTY.bottom) / 2 + (h / 2 - 14 - free / 2) / scale, party); }
   ctx.save();
   ctx.translate(w / 2, h / 2);
   if (S.shake > 0) { const t = performance.now() / 1000, q = S.shake ** 2 * 9; ctx.translate(Math.sin(t * 61) * q, Math.cos(t * 53) * q); }
