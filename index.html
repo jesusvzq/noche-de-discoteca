@@ -102,8 +102,8 @@
 <script>
 'use strict';
 
-const RELEASE = '1.1'; // the version people see, on the pause screen. One more minor per upload; 2.0 only when Jesus says so
-const VERSION = '20261230112507'; // stamped by herramientas/pack.sh on every build. The update check compares this one, so keep it a plain number: published copies look for it
+const RELEASE = '1.2'; // the version people see, on the pause screen. One more minor per upload; 2.0 only when Jesus says so
+const VERSION = '20261230121516'; // stamped by herramientas/pack.sh on every build. The update check compares this one, so keep it a plain number: published copies look for it
 
 // ---------- Personal bits ----------
 const AUTHOR = { name: 'Jesus Vazquez', link: 'https://es.linkedin.com/in/jesusvazqueznavarro' }; // link: LinkedIn address; empty shows the name without a link
@@ -172,63 +172,76 @@ const TUNE = {
     normal:  { r: 14, hp: 30,   speed: 62,  hit: 8,  xp: 1,  color: '#7fb069' },
     fast:    { r: 11, hp: 20,   speed: 112, hit: 6,  xp: 1,  color: '#c5d86d' },
     big:     { r: 21, hp: 130,  speed: 44,  hit: 16, xp: 3,  color: '#4f7f5b' },
-    bouncer: { r: 28, hp: 350,  speed: 58,  hit: 16, xp: 14, color: '#6f9a78', boss: 'EL PORTERO' },
-    king:   { r: 30, hp: 1800, speed: 46,  hit: 16, xp: 0,  color: '#9ccf86', boss: 'EL REY DEL LIGOTEO' },
+    bouncer: { r: 28, hp: 260,  speed: 52,  hit: 16, xp: 14, color: '#6f9a78', boss: 'EL PORTERO' },
+    king:   { r: 30, hp: 1500, speed: 42,  hit: 16, xp: 0,  color: '#9ccf86', boss: 'EL REY DEL LIGOTEO' },
   },
   blast: { kills: 20, radius: 150, damage: 40, perLevel: 3, stun: 1.2 },   // crowd attack: zombies to charge it, reach, damage, seconds survivors stay dizzy
   shot: 10,              // damage of a flying rose
   jager: { speed: 215, drunkFor: 5, strength: .75, angrySpeed: 1.45 },   // the king's shots: they don't hurt, but she walks sideways for a while; how much faster he walks at half health
 };
 const CATS = [ // at: second of the night when the box shows up
-  { kind: 'scratch', name: 'Gloria', fur: '#f08a3c', x: 130, y: 1220, at: 0,   joined: '¡Gloria se une! Reparte arañazos' },
-  { kind: 'fetch',   name: 'Yisus',  fur: '#a3b1c9', x: 880, y: 1200, at: 50,  joined: '¡Yisus se une! Le trae cerveza a Pauli' },
-  { kind: 'lure',    name: 'Varo',   fur: '#6a5c8c', x: 130, y: 180,  at: 105, joined: '¡Varo se une! Distrae a los pesados' },
+  { kind: 'scratch', name: 'Gloria', fur: '#f08a3c', x: 170, y: 1230, at: 0,   joined: '¡Gloria se une! Reparte arañazos' },
+  { kind: 'fetch',   name: 'Yisus',  fur: '#a3b1c9', x: 1480, y: 1230, at: 50,  joined: '¡Yisus se une! Le trae cerveza a Pauli' },
+  { kind: 'lure',    name: 'Varo',   fur: '#6a5c8c', x: 420, y: 380,  at: 105, joined: '¡Varo se une! Distrae a los pesados' },
 ];
 
-// ---------- Map: placeholder until we have the real one. Everything sits on a 40px grid ----------
-const CELL = 40, COLS = 25, ROWS = 35, W = COLS * CELL, H = ROWS * CELL;
+// ---------- Map: the real Holiday, from Jesus's drawing. Everything sits on a 40px grid ----------
+const CELL = 40, COLS = 40, ROWS = 35, W = COLS * CELL, H = ROWS * CELL;
 const MAP = {
-  start: { x: 500, y: 620 },
-  dance: { x: 280, y: 240, w: 440, h: 520 },
+  start: { x: 880, y: 900 },
+  floors: [ // where people can walk; everything else is wall
+    { x: 120, y: 480,  w: 1440, h: 800 },                   // main room
+    { x: 360, y: 40,   w: 760,  h: 400, kind: 'reggaeton' },
+    { x: 600, y: 440,  w: 280,  h: 40,  kind: 'reggaeton' }, // the way through
+    { x: 40,  y: 1040, w: 80,   h: 120 },                   // toilets
+    { x: 600, y: 1280, w: 240,  h: 80 },                    // entrance
+  ],
+  // The dance floor is lower than the rest: anyone can jump down, but the only way up is the stairs
+  dance: { x: 440, y: 640, w: 880, h: 400 },
+  stairs: [{ x: 680, y: 640, w: 200 }, { x: 640, y: 1040, w: 200 }, { x: 1200, y: 1040, w: 120 }], // y: the edge of the dance floor they cross
   solids: [
-    { x: 360, y: 80,  w: 280, h: 80,  kind: 'dj' },
-    { x: 240, y: 80,  w: 80,  h: 80,  kind: 'speaker' },
-    { x: 680, y: 80,  w: 80,  h: 80,  kind: 'speaker' },
-    { x: 800, y: 480, w: 160, h: 440, kind: 'bar' },
-    { x: 120, y: 560, w: 80,  h: 80,  kind: 'table' },
-    { x: 120, y: 840, w: 80,  h: 80,  kind: 'table' },
-    { x: 320, y: 960, w: 80,  h: 80,  kind: 'table' },
-    { x: 600, y: 960, w: 80,  h: 80,  kind: 'table' },
+    { x: 1440, y: 600,  w: 120, h: 440, kind: 'dj' },
+    { x: 360,  y: 40,   w: 760, h: 80,  kind: 'bar' },
+    { x: 920,  y: 1200, w: 480, h: 80,  kind: 'bar', up: true },
+    { x: 240,  y: 640,  w: 200, h: 200, kind: 'block' },
+    { x: 520,  y: 640,  w: 80,  h: 80,  kind: 'table' },
+    { x: 920,  y: 640,  w: 80,  h: 80,  kind: 'table' },
+    { x: 1080, y: 640,  w: 80,  h: 80,  kind: 'table' },
+    { x: 1240, y: 640,  w: 80,  h: 80,  kind: 'table' },
   ],
   doors: [
-    { x: 500, y: 1340, label: 'ENTRADA', lx: 500, ly: 1384 },
-    { x: 60,  y: 340,  label: 'ASEOS',      lx: 20,  ly: 340, turn: -Math.PI / 2 },
-    { x: 940, y: 300,  label: 'SALIDA',    lx: 980, ly: 300, turn: Math.PI / 2 },
+    { x: 720, y: 1330, label: 'ENTRADA', lx: 720, ly: 1382 },
+    { x: 80,  y: 1100, label: 'ASEOS',   lx: 20,  ly: 1100, turn: -Math.PI / 2 },
+    { x: 440, y: 260,  unseen: true }, // from the crowd in the reggaeton room, only while it is off screen
   ],
-  pour: { x: 765, y: 700, r: 55 },
-  sign: { x: 500, y: 4, text: 'HOLIDAY' },
-  ball: { x: 500, y: 205 },
+  pours: [{ x: 1160, y: 1150, r: 55 }, { x: 740, y: 170, r: 55 }],
+  ball: { x: 880, y: 840 }, // the middle of the dance floor
+  king: { x: 1380, y: 820 }, // in front of the DJ
   boxes: [ // where a returning cat can show up
-    { x: 130, y: 1220 }, { x: 880, y: 1200 }, { x: 130, y: 180 }, { x: 870, y: 180 },
-    { x: 500, y: 1160 }, { x: 230, y: 740 }, { x: 760, y: 1040 }, { x: 220, y: 440 },
+    { x: 170, y: 1230 }, { x: 1480, y: 1230 }, { x: 420, y: 380 }, { x: 1060, y: 380 },
+    { x: 1500, y: 540 }, { x: 170, y: 540 }, { x: 480, y: 1190 }, { x: 1040, y: 550 }, { x: 500, y: 980 },
   ],
   // Fixed lamps. The dance floor also gets moving spotlights and the disco ball.
   lamps: [
-    { x: 500, y: 90,   r: 330, color: '#ff3d9a' },
-    { x: 830, y: 560,  r: 230, color: '#ffb04a' },
-    { x: 830, y: 840,  r: 230, color: '#ffb04a' },
-    { x: 160, y: 600,  r: 170, color: '#ff8a5c' },
-    { x: 160, y: 880,  r: 170, color: '#ff8a5c' },
-    { x: 360, y: 1000, r: 170, color: '#ff8a5c' },
-    { x: 640, y: 1000, r: 170, color: '#ff8a5c' },
-    { x: 500, y: 1330, r: 210, color: '#59ff8b' },
-    { x: 60,  y: 340,  r: 170, color: '#59ff8b' },
-    { x: 940, y: 300,  r: 170, color: '#59ff8b' },
+    { x: 1490, y: 820,  r: 330, color: '#ff3d9a' },
+    { x: 1040, y: 1230, r: 230, color: '#ffb04a' },
+    { x: 1290, y: 1230, r: 230, color: '#ffb04a' },
+    { x: 560,  y: 80,   r: 230, color: '#ff4a5e' },
+    { x: 930,  y: 80,   r: 230, color: '#a43dff' },
+    { x: 430,  y: 380,  r: 200, color: '#a43dff' },
+    { x: 1050, y: 380,  r: 200, color: '#ff4a5e' },
+    { x: 740,  y: 480,  r: 200, color: '#a43dff' },
+    { x: 200,  y: 560,  r: 200, color: '#ff8a5c' },
+    { x: 1160, y: 500,  r: 230, color: '#ff3d9a' },
+    { x: 1480, y: 1180, r: 170, color: '#ff8a5c' },
+    { x: 340,  y: 1200, r: 230, color: '#ff8a5c' },
+    { x: 720,  y: 1330, r: 210, color: '#59ff8b' },
+    { x: 80,   y: 1100, r: 170, color: '#59ff8b' },
   ],
-  spots: ['#ff3d9a', '#ff8a2b', '#2bd4c0', '#ffd23f'],
+  spots: ['#ff3d9a', '#ff8a2b', '#2bd4c0', '#ffd23f', '#a43dff', '#ff3d9a'],
   plants: [ // decoration only, nobody bumps into them
-    { x: 70, y: 80 }, { x: 930, y: 80 }, { x: 70, y: 740 }, { x: 930, y: 440 }, { x: 930, y: 970 },
-    { x: 70, y: 1330 }, { x: 930, y: 1330 }, { x: 340, y: 1335 }, { x: 660, y: 1335 },
+    { x: 150, y: 505 }, { x: 1530, y: 505 }, { x: 150, y: 900 }, { x: 570, y: 1255 }, { x: 875, y: 1255 },
+    { x: 1530, y: 1090 }, { x: 390, y: 160 }, { x: 1090, y: 160 }, { x: 340, y: 870 },
   ],
 };
 
@@ -309,7 +322,7 @@ let S;
 function reset() {
   S = {
     t: 0, kills: 0, spawnIn: 1, fireIn: 0, tipsy: 0, jager: 0, wasDrunk: false, lastHour: false,
-    p: { ...MAP.start, r: 13, hp: TUNE.player.hp, hurt: 0, safe: 0, aim: Math.PI / 2, face: 1, step: 0 },
+    p: { ...MAP.start, low: inPit(MAP.start), hop: 0, r: 13, hp: TUNE.player.hp, hurt: 0, safe: 0, aim: Math.PI / 2, face: 1, step: 0 },
     zombies: [], caps: [], shots: [], beers: [], fx: [],
     xp: 0, level: 0, picks: 0, up: {}, splashIn: 0, bouncer: null, king: null, decoy: null, won: false, endT: 0, told: false, sayIn: 2, said: [], charge: 0, blastHint: false, target: null, revived: 0,
     bar: { ready: 0, pour: 0 },
@@ -324,49 +337,114 @@ const clockText = () => {
 };
 
 // ---------- Collision and zombie pathfinding ----------
-function collide(o) {
-  o.x = clamp(o.x, CELL + o.r, W - CELL - o.r);
-  o.y = clamp(o.y, CELL + o.r, H - CELL - o.r);
-  for (const s of MAP.solids) {
-    const nx = clamp(o.x, s.x, s.x + s.w), ny = clamp(o.y, s.y, s.y + s.h);
-    const dx = o.x - nx, dy = o.y - ny, d = Math.hypot(dx, dy);
-    if (d >= o.r) continue;
-    if (d > 0) { o.x = nx + dx / d * o.r; o.y = ny + dy / d * o.r; continue; }
-    const out = [[o.x - s.x, -1, 0], [s.x + s.w - o.x, 1, 0], [o.y - s.y, 0, -1], [s.y + s.h - o.y, 0, 1]]
-      .sort((a, b) => a[0] - b[0])[0];
-    o.x += out[1] * (out[0] + o.r); o.y += out[2] * (out[0] + o.r);
+const inside = (o, b) => o.x > b.x && o.x < b.x + b.w && o.y > b.y && o.y < b.y + b.h;
+const inPit = o => inside(o, MAP.dance);
+const cellMid = k => ({ x: (k % COLS + .5) * CELL, y: (Math.floor(k / COLS) + .5) * CELL });
+const wall = new Uint8Array(COLS * ROWS), blocked = new Uint8Array(COLS * ROWS), low = new Uint8Array(COLS * ROWS);
+for (let k = 0; k < wall.length; k++) {
+  const at = cellMid(k);
+  wall[k] = !MAP.floors.some(f => inside(at, f)) || MAP.solids.some(s => s.kind === 'block' && inside(at, s)) ? 1 : 0;
+  blocked[k] = wall[k] || MAP.solids.some(s => inside(at, s)) ? 1 : 0;
+  low[k] = inPit(at) ? 1 : 0;
+}
+const SOLIDS = [...MAP.solids]; // plus the walls, joined into as few rectangles as possible
+for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+  if (!wall[r * COLS + c]) continue;
+  const from = c; while (c + 1 < COLS && wall[r * COLS + c + 1]) c++;
+  const x = from * CELL, w = (c - from + 1) * CELL, above = SOLIDS.find(s => !s.kind && s.x === x && s.w === w && s.y + s.h === r * CELL);
+  if (above) above.h += CELL; else SOLIDS.push({ x, y: r * CELL, w, h: CELL });
+}
+const EDGES = []; // the drop around the dance floor, open at the stairs. A wall for those who are down there, and always for the bosses, who are too grand to jump
+{
+  const d = MAP.dance;
+  EDGES.push({ x: d.x, y: d.y, w: 0, h: d.h }, { x: d.x + d.w, y: d.y, w: 0, h: d.h });
+  for (const y of [d.y, d.y + d.h]) {
+    let x = d.x;
+    for (const s of MAP.stairs.filter(s => s.y === y).sort((a, b) => a.x - b.x)) { if (s.x > x) EDGES.push({ x, y, w: s.x - x, h: 0 }); x = s.x + s.w; }
+    if (x < d.x + d.w) EDGES.push({ x, y, w: d.x + d.w - x, h: 0 });
   }
 }
-const blocked = new Uint8Array(COLS * ROWS);
-for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
-  const x = (c + .5) * CELL, y = (r + .5) * CELL;
-  const wall = r === 0 || c === 0 || r === ROWS - 1 || c === COLS - 1;
-  if (wall || MAP.solids.some(s => x > s.x && x < s.x + s.w && y > s.y && y < s.y + s.h)) blocked[r * COLS + c] = 1;
+const HOP = .3; // seconds in the air when jumping down
+const onStairs = o => MAP.stairs.some(s => o.x > s.x && o.x < s.x + s.w && Math.abs(o.y - s.y) < 60);
+const wallAt = (x, y) => wall[clamp(Math.floor(y / CELL), 0, ROWS - 1) * COLS + clamp(Math.floor(x / CELL), 0, COLS - 1)];
+function canSee(a, b) {
+  const n = Math.ceil(dist(a, b) / 20);
+  for (let i = 1; i < n; i++) if (wallAt(lerp(a.x, b.x, i / n), lerp(a.y, b.y, i / n))) return false;
+  return true;
 }
-const flow = new Int16Array(COLS * ROWS);
+function canReach(a, b) { // nothing thrown from the dance floor gets past its edge, except up the stairs. From above, everything below is in reach
+  if (!canSee(a, b)) return false;
+  if (!a.low || b.low) return true;
+  for (let i = 1, n = Math.ceil(dist(a, b) / 6); i <= n; i++) { const at = { x: lerp(a.x, b.x, i / n), y: lerp(a.y, b.y, i / n) }; if (!inPit(at)) return onStairs(at); }
+  return true;
+}
+function hitsWall(o) { // for things in the air
+  if (wallAt(o.x, o.y)) return true;
+  if (!o.low || inPit(o)) return false;
+  if (!onStairs(o)) return true;
+  o.low = false; return false;
+}
+function pushOut(o, s) {
+  const nx = clamp(o.x, s.x, s.x + s.w), ny = clamp(o.y, s.y, s.y + s.h);
+  const dx = o.x - nx, dy = o.y - ny, d = Math.hypot(dx, dy);
+  if (d >= o.r) return;
+  if (d > 0) { o.x = nx + dx / d * o.r; o.y = ny + dy / d * o.r; return; }
+  const out = [[o.x - s.x, -1, 0], [s.x + s.w - o.x, 1, 0], [o.y - s.y, 0, -1], [s.y + s.h - o.y, 0, 1]]
+    .sort((a, b) => a[0] - b[0])[0];
+  o.x += out[1] * (out[0] + o.r); o.y += out[2] * (out[0] + o.r);
+}
+function collide(o) {
+  const d = MAP.dance;
+  if (o.low && !inPit(o)) { // up the stairs, or shoved against the edge
+    if (onStairs(o)) o.low = false;
+    else { o.x = clamp(o.x, d.x + 1, d.x + d.w - 1); o.y = clamp(o.y, d.y + 1, d.y + d.h - 1); }
+  } else if (!o.low && inPit(o)) {
+    o.low = true;
+    if (!onStairs(o)) { // jump, straight away from the edge
+      const side = [[o.x - d.x, 1, 0], [d.x + d.w - o.x, -1, 0], [o.y - d.y, 0, 1], [d.y + d.h - o.y, 0, -1]].sort((a, b) => a[0] - b[0])[0];
+      o.hop = HOP; o.hopX = side[1]; o.hopY = side[2];
+      if (o === S.p) sfx('hop');
+    }
+  }
+  if ((o.low || o.boss) && !(o.hop > 0)) for (const s of EDGES) pushOut(o, s);
+  for (const s of SOLIDS) pushOut(o, s);
+}
+function fly(o, dt) { // the jump carries them clear of the edge
+  if (!(o.hop > 0)) return;
+  o.hop -= dt; const v = (o.r + 8) / HOP * dt;
+  o.x += o.hopX * v; o.y += o.hopY * v;
+}
+function knock(z, dx, dy) { for (let i = 0; i < 4; i++) { z.x += dx / 4; z.y += dy / 4; collide(z); } } // in small steps, so nobody ends up behind a wall
+
+const flow = new Int16Array(COLS * ROWS), bossFlow = new Int16Array(COLS * ROWS);
 const cellOf = o => clamp(Math.floor(o.y / CELL), 1, ROWS - 2) * COLS + clamp(Math.floor(o.x / CELL), 1, COLS - 2);
-function buildFlow() { // steps to the player from every cell
-  flow.fill(-1);
-  const q = [cellOf(S.p)];
-  flow[q[0]] = 0;
+function canStep(a, b, boss) { // between neighbouring cells: down is always fine, up only by the stairs. Bosses take the stairs both ways
+  if (blocked[b]) return false;
+  if (low[a] === low[b] || !low[a] && !boss) return true;
+  const A = cellMid(a), B = cellMid(b);
+  return A.x === B.x && MAP.stairs.some(s => A.x > s.x && A.x < s.x + s.w && Math.abs((A.y + B.y) / 2 - s.y) < 1);
+}
+function buildFlow(to = S.p, f = flow, boss = false) { // steps to her from every cell
+  f.fill(-1);
+  const q = [cellOf(to)];
+  f[q[0]] = 0;
   for (let i = 0; i < q.length; i++) for (const n of [1, -1, COLS, -COLS]) {
     const k = q[i] + n;
-    if (!blocked[k] && flow[k] < 0) { flow[k] = flow[q[i]] + 1; q.push(k); }
+    if (!blocked[k] && f[k] < 0 && canStep(k, q[i], boss)) { f[k] = f[q[i]] + 1; q.push(k); }
   }
 }
-function heading(z) {
-  const direct = Math.atan2(S.p.y - z.y, S.p.x - z.x);
+function heading(z, to = S.p, f = z.boss ? bossFlow : flow) {
+  const direct = Math.atan2(to.y - z.y, to.x - z.x);
   const here = cellOf(z);
-  if (flow[here] >= 0 && flow[here] <= 2) return direct;
-  let best = null, bestScore = flow[here] < 0 ? 1e9 : flow[here];
+  if (f[here] >= 0 && f[here] <= 2) return direct;
+  let best = null, bestScore = f[here] < 0 ? 1e9 : f[here];
   for (const dc of [-1, 0, 1]) for (const dr of [-1, 0, 1]) {
     if (!dc && !dr) continue;
-    const k = here + dr * COLS + dc;
-    if (flow[k] < 0) continue;
-    if (dc && dr && (blocked[here + dc] || blocked[here + dr * COLS])) continue;
-    const cx = (k % COLS + .5) * CELL, cy = (Math.floor(k / COLS) + .5) * CELL;
-    const score = flow[k] + Math.hypot(cx - S.p.x, cy - S.p.y) / 2000;
-    if (score < bestScore) { bestScore = score; best = Math.atan2(cy - z.y, cx - z.x); }
+    const k = here + dr * COLS + dc, a = here + dc, b = here + dr * COLS;
+    if (f[k] < 0) continue;
+    if (dc && dr ? !(canStep(here, a, z.boss) && canStep(a, k, z.boss) && canStep(here, b, z.boss) && canStep(b, k, z.boss)) : !canStep(here, k, z.boss)) continue;
+    const c = cellMid(k), score = f[k] + dist(c, to) / 2000;
+    if (score < bestScore) { bestScore = score; best = Math.atan2(c.y - z.y, c.x - z.x); }
   }
   return best ?? direct;
 }
@@ -387,14 +465,14 @@ function addZombie(kind, x, y) {
   const def = TUNE.zombies[kind];
   const hp = def.boss ? def.hp : def.hp * (1 + TUNE.tougher * clamp(S.t / TUNE.night, 0, 1));
   const z = { ...def, kind, hp, max: hp, x, y, speed: def.speed * (def.boss ? 1 : 0.88 + Math.random() * .24),
-    hitIn: 0, flash: 0, wob: Math.random() * 6, state: 'walk', think: 2, turn: 0, look: makeLook(kind), say: '', sayFor: 0 };
+    low: inPit({ x, y }), hop: 0, hitIn: 0, flash: 0, wob: Math.random() * 6, state: 'walk', think: 2, turn: 0, look: makeLook(kind), say: '', sayFor: 0 };
   S.zombies.push(z);
   return z;
 }
 function spawnZombie(kind) {
   const night = S.t / TUNE.night, roll = Math.random();
   kind ??= night > .35 && roll < .1 ? 'big' : night > .12 && roll < .32 ? 'fast' : 'normal';
-  const far = MAP.doors.filter(d => dist(d, S.p) > 260);
+  const far = MAP.doors.filter(d => dist(d, S.p) > 260 && !(d.unseen && Math.abs(d.x - S.p.x) < view.w / view.scale / 2 + 60 && Math.abs(d.y - S.p.y) < view.h / view.scale / 2 + 60));
   const door = far[Math.floor(Math.random() * far.length)];
   return addZombie(kind, door.x + (Math.random() - .5) * 50, door.y + (Math.random() - .5) * 50);
 }
@@ -431,9 +509,9 @@ function blast() {
   S.fx.push({ x: p.x, y: p.y, vx: 0, vy: 0, life: .55, disco: true });
   for (const z of S.zombies) {
     const d = dist(z, p) || 1;
-    if (z.dead || d > B.radius + z.r) continue;
+    if (z.dead || d > B.radius + z.r || !canReach(p, z)) continue;
     damage(z, B.damage + B.perLevel * S.level);
-    if (!z.boss) { z.stun = B.stun; z.x += (z.x - p.x) / d * 30; z.y += (z.y - p.y) / d * 30; }
+    if (!z.boss) { z.stun = B.stun; knock(z, (z.x - p.x) / d * 30, (z.y - p.y) / d * 30); }
   }
   S.blasting = false; impact(.6, .06); sfx('blast');
 }
@@ -467,10 +545,11 @@ function targetAhead(p) {
   for (const z of S.zombies) {
     if (z.dead) continue;
     const d = dist(z, p) - (z.boss ? z.r : 0), off = Math.atan2(z.y - p.y, z.x - p.x) - p.aim;
-    if (d < bd && Math.abs(Math.atan2(Math.sin(off), Math.cos(off))) < TUNE.player.cone) { bd = d; best = z; }
+    if (d < bd && Math.abs(Math.atan2(Math.sin(off), Math.cos(off))) < TUNE.player.cone && canReach(p, z)) { bd = d; best = z; }
   }
   return best;
 }
+const nearestPour = o => MAP.pours.reduce((a, b) => dist(b, o) < dist(a, o) ? b : a);
 function returnCat(c) { // away from her, and not on top of another box
   const spots = MAP.boxes.filter(b => dist(b, S.p) > 250 && !S.cats.some(o => o.here && !o.free && !o.dead && dist(o, b) < 60));
   const spot = spots[Math.floor(Math.random() * spots.length)];
@@ -500,11 +579,11 @@ function bossThink(z, dt) {
   } else if (z.state === 'walk' && z.think <= 0) { z.state = 'aim'; sfx('warn'); z.think = .7; }
   else if (z.state === 'aim' && z.think <= 0) {
     const move = z.turn++ % 4, to = Math.atan2(p.y - z.y, p.x - z.x);
-    const rose = (a, v) => S.shots.push({ x: z.x, y: z.y - 20, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: 10, life: 4 });
+    const rose = (a, v) => S.shots.push({ low: z.low, x: z.x, y: z.y - 20, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: 10, life: 4 });
     const shots = n => { // aimed at where she is going, so standing still or walking straight is not enough
       const J = TUNE.jager, t = Math.min(1, dist(z, p) / J.speed) * .6, v = p.step ? TUNE.player.speed : 0;
       const a = Math.atan2(p.y + Math.sin(p.aim) * v * t - z.y + 20, p.x + Math.cos(p.aim) * v * t - z.x);
-      for (let i = 0; i < n; i++) S.shots.push({ x: z.x, y: z.y - 20, vx: Math.cos(a + (i - (n - 1) / 2) * .3) * J.speed, vy: Math.sin(a + (i - (n - 1) / 2) * .3) * J.speed, r: 11, life: 4, jager: true });
+      for (let i = 0; i < n; i++) S.shots.push({ low: z.low, x: z.x, y: z.y - 20, vx: Math.cos(a + (i - (n - 1) / 2) * .3) * J.speed, vy: Math.sin(a + (i - (n - 1) / 2) * .3) * J.speed, r: 11, life: 4, jager: true });
     };
     sfx(move === 1 ? 'clink' : 'rose');
     if (move === 0) for (let i = 0, n = angry() ? 14 : 10; i < n; i++) rose(to + (i + .5) * 6.283 / n, 135);
@@ -559,7 +638,7 @@ function updateCats(dt) {
       }
       const beers = S.beers.filter(b => b.life > 0 && !b.fetched && dist(b, p) > 70).sort((a, b) => dist(a, c) - dist(b, c));
       if (beers.length) { if (go(beers[0], 4) < 14) { beers[0].life = 0; c.carry = true; } }
-      else if (c.cd <= 0 && p.hp < maxHp() * .8) { if (go(MAP.pour, 4) < 14) c.carry = true; }
+      else if (c.cd <= 0 && p.hp < maxHp() * .8) { if (go(nearestPour(p), 4) < 14) c.carry = true; }
       else follow();
     } else {
       if (c.lure > 0) {
@@ -570,7 +649,8 @@ function updateCats(dt) {
       const z = c.cd <= 0 && nearest(p, 230);
       if (!z) return follow();
       const a = Math.atan2(z.y - p.y, z.x - p.x);
-      c.spot = { x: clamp(p.x + Math.cos(a) * 150, 70, W - 70), y: clamp(p.y + Math.sin(a) * 150, 70, H - 70) };
+      let far = 0; while (far < 150 && !blocked[cellOf({ x: p.x + Math.cos(a) * (far + 25), y: p.y + Math.sin(a) * (far + 25) })]) far += 10; // not inside a wall
+      c.spot = { x: p.x + Math.cos(a) * far, y: p.y + Math.sin(a) * far };
       c.lure = C.lureFor * (1 + (power - 1) / 2); c.cd = c.lure + C.lureEvery / power;
       label(c.spot.x, c.spot.y - 20, TEXT.meow); sfx('meow', c.kind);
     }
@@ -597,7 +677,7 @@ function update(dt, input) {
   p.hurt = Math.max(0, p.hurt - dt);
   p.toss = Math.max(0, (p.toss || 0) - dt);
   p.safe = Math.max(0, p.safe - dt);
-  collide(p);
+  fly(p, dt); collide(p);
 
   if (drunk && !S.wasDrunk) toast(TEXT.drunk);
   S.wasDrunk = drunk > 0;
@@ -612,15 +692,16 @@ function update(dt, input) {
       const to = Math.atan2(S.target.y - p.y, S.target.x - p.x), n = 1 + lv('double');
       for (let i = 0; i < n; i++) {
         const a = to + (i - (n - 1) / 2) * .17;
-        p.toss = .18; sfx('toss'); S.caps.push({ x: p.x, y: p.y - 6, vx: Math.cos(a) * 430, vy: Math.sin(a) * 430, life: .65, left: 1 + lv('pierce'), seen: [] });
+        p.toss = .18; sfx('toss'); S.caps.push({ low: p.low, x: p.x, y: p.y - 6, vx: Math.cos(a) * 430, vy: Math.sin(a) * 430, life: .65, left: 1 + lv('pierce'), seen: [] });
       }
       S.fireIn = T.player.fireEvery * .8 ** lv('rapid');
     }
   }
   for (const c of S.caps) {
     c.x += c.vx * dt; c.y += c.vy * dt; c.life -= dt;
+    if (hitsWall(c)) { c.life = 0; sparks(c.x, c.y, Math.atan2(c.vy, c.vx)); continue; }
     for (const z of S.zombies) {
-      if (z.dead || dist(c, z) >= z.r + 6 || c.seen.includes(z)) continue;
+      if (z.dead || c.low && !z.low || dist(c, z) >= z.r + 6 || c.seen.includes(z)) continue;
       damage(z, (T.player.damage + 7 * lv('power')) * (1 + .15 * S.revived), c, Math.atan2(c.vy, c.vx)); // every last beer makes her a bit stronger
       c.seen.push(z);
       if (--c.left <= 0) { c.life = 0; break; }
@@ -632,9 +713,9 @@ function update(dt, input) {
     S.fx.push({ x: p.x, y: p.y, vx: 0, vy: 0, life: .35, wave: true }); sfx('wave');
     for (const z of S.zombies) {
       const d = dist(z, p) || 1;
-      if (z.dead || d > 115 + z.r) continue;
+      if (z.dead || d > 115 + z.r || !canReach(p, z)) continue;
       damage(z, 12 + 12 * lv('splash'));
-      if (!z.boss) { z.x += (z.x - p.x) / d * 45; z.y += (z.y - p.y) / d * 45; }
+      if (!z.boss) knock(z, (z.x - p.x) / d * 45, (z.y - p.y) / d * 45);
     }
   }
 
@@ -648,8 +729,8 @@ function update(dt, input) {
   if (!S.bouncer && S.t >= T.bouncerAt) { S.bouncer = spawnZombie('bouncer'); toast(TEXT.bouncer); sfx('bossin'); }
   // The king waits outside until the bouncer is gone
   if (!S.king && S.t >= T.night && S.zombies.includes(S.bouncer)) { if (!S.told07) { S.told07 = true; toast(TEXT.waiting); } S.kingIn = 2.5; }
-  else if (!S.king && S.t >= T.night && (S.kingIn = (S.kingIn || 0) - dt) <= 0) { S.king = addZombie('king', 500, 205); p.safe = Math.max(p.safe, 2); // in case she is dancing right where he comes in
-    puff(500, 205, '#ff5fc4', 30); toast(TEXT.king); sfx('bossin'); }
+  else if (!S.king && S.t >= T.night && (S.kingIn = (S.kingIn || 0) - dt) <= 0) { S.king = addZombie('king', MAP.king.x, MAP.king.y); p.safe = Math.max(p.safe, 2); // in case she is dancing right where he comes in
+    puff(MAP.king.x, MAP.king.y, '#ff5fc4', 30); toast(TEXT.king); sfx('bossin'); }
 
   updateCats(dt);
   chatter(dt);
@@ -658,7 +739,7 @@ function update(dt, input) {
   S.charged = S.charge >= T.blast.kills;
 
   S.flowIn -= dt;
-  if (S.flowIn <= 0) { buildFlow(); S.flowIn = .2; }
+  if (S.flowIn <= 0) { buildFlow(); if (S.zombies.some(z => z.boss)) buildFlow(p, bossFlow, true); S.flowIn = .2; }
   for (let i = 0; i < S.zombies.length; i++) {
     const z = S.zombies[i];
     z.wob += dt * z.speed / 9; z.flash -= dt; z.hitIn -= dt; z.jolt = Math.max(0, (z.jolt || 0) - dt);
@@ -678,15 +759,17 @@ function update(dt, input) {
       const k = (min - d) / d, share = z.boss ? 0 : o.boss ? 1 : .5;
       z.x -= dx * k * share; z.y -= dy * k * share; o.x += dx * k * (1 - share); o.y += dy * k * (1 - share);
     }
-    collide(z);
+    fly(z, dt); collide(z);
+    const level = z.low === p.low && !(p.hop > 0); // nobody can grab her from the other side of the drop, or in mid-air
     if (z.boss) { // bosses do not hurt: if one catches her, the night is over. Dizzy, they cannot catch anyone
-      if (z.state !== 'dizzy' && !z.dead && p.safe <= 0 && dist(z, p) < z.r + p.r) S.caught = z.kind;
-    } else if (z.hitIn <= 0 && dist(z, p) < z.r + p.r + 3) { z.hitIn = .8; hurt(z.hit); }
+      if (z.state !== 'dizzy' && !z.dead && p.safe <= 0 && level && dist(z, p) < z.r + p.r) S.caught = z.kind;
+    } else if (z.hitIn <= 0 && level && dist(z, p) < z.r + p.r + 3) { z.hitIn = .8; hurt(z.hit); }
     for (const c of S.cats) if (z.hitIn <= 0 && c.free && !c.dead && c.safe <= 0 && dist(z, c) < z.r + 8) { z.hitIn = .8; hitCat(c); }
   }
   for (const s of S.shots) {
     s.x += s.vx * dt; s.y += s.vy * dt; s.life -= dt;
-    if (dist(s, p) < s.r + p.r - 2) {
+    if (hitsWall(s)) { s.life = 0; continue; }
+    if (!(s.low && !p.low) && dist(s, p) < s.r + p.r - 2) {
       if (!s.jager) { s.life = 0; hurt(T.shot); }
       else if (p.safe <= 0) { s.life = 0; S.jager = T.jager.drunkFor; S.wasDrunk = true; toast(TEXT.jager); sfx('drink'); puff(p.x, p.y, '#c8792b', 8); }
     }
@@ -698,7 +781,7 @@ function update(dt, input) {
     if (p.hp < maxHp() && dist(b, p) < 30) { b.life = 0; drink(b.x, b.y); }
   }
   S.bar.ready -= dt;
-  if (S.bar.ready <= 0 && p.hp < maxHp() && dist(p, MAP.pour) < MAP.pour.r) {
+  if (S.bar.ready <= 0 && p.hp < maxHp() && dist(p, nearestPour(p)) < nearestPour(p).r) {
     S.bar.pour += dt;
     if (S.bar.pour >= T.beer.barPour) { S.bar.pour = 0; S.bar.ready = T.beer.barCooldown; drink(p.x, p.y); }
   } else S.bar.pour = 0;
@@ -734,7 +817,7 @@ function moveFx(dt) {
 }
 
 // ---------- Birthday ending: lights on, cake, cats, message ----------
-const CAKE = { x: 500, y: 560 };
+const CAKE = { x: 880, y: 850 };
 const PARTY = { cats: [[-72, 6], [74, 10], [-54, -44]], top: -130, bottom: 24, side: 100 }; // Gloria, Yisus and Varo around the cake, and the space the whole scene needs
 function startEnding() {
   mode = 'ending'; releaseStick();
@@ -785,40 +868,76 @@ function words(text, x, y, size, color) {
 }
 
 function drawRoom() {
-  box(0, 0, W, H, 0, '#0c0616');
-  box(CELL, CELL, W - CELL * 2, H - CELL * 2, 0, '#4a2333');
-  // 1970s carpet: rows of rings
-  for (let y = 80; y < H - CELL; y += 80) for (let x = 80; x < W - CELL; x += 80) {
-    dot(x, y, 30, '#5f2d35'); dot(x, y, 20, '#744033'); dot(x, y, 9, '#4a2333');
-  }
-  for (const [i, c] of ['#e2702f', '#f0a830', '#8a3b2a'].entries()) { // striped skirting along the walls
-    ctx.strokeStyle = c; ctx.lineWidth = 5; ctx.strokeRect(CELL - 3 - i * 5, CELL - 3 - i * 5, W - CELL * 2 + 6 + i * 10, H - CELL * 2 + 6 + i * 10);
-  }
   const d = MAP.dance, beat = Math.floor(S.t * 2);
-  box(d.x, d.y, d.w, d.h, 0, '#24102a');
+  box(0, 0, W, H, 0, '#0c0616');
+  for (const [i, c] of ['#8a3b2a', '#f0a830', '#e2702f'].entries()) for (const f of MAP.floors) { // striped skirting along the walls
+    const m = 15 - i * 5; ctx.fillStyle = f.kind ? ['#3a1a6b', '#a43dff', '#ff4a5e'][i] : c; ctx.fillRect(f.x - m, f.y - m, f.w + m * 2, f.h + m * 2);
+  }
+  for (const f of MAP.floors) {
+    ctx.fillStyle = f.kind ? '#170d24' : '#4a2333'; ctx.fillRect(f.x, f.y, f.w, f.h);
+    if (f.kind) for (let y = 0; y < f.h; y += CELL) for (let x = 0; x < f.w; x += CELL) { // reggaeton room: dark tiles lit from below
+      const n = ((f.x + x) / CELL * 5 + (f.y + y) / CELL * 11 + beat * 3) % 13;
+      ctx.fillStyle = n < 2 ? '#5b1f86' : n < 4 ? '#7a1f3d' : '#241536'; ctx.fillRect(f.x + x + 1, f.y + y + 1, CELL - 2, CELL - 2);
+    }
+    else for (let y = f.y + CELL; y < f.y + f.h; y += 80) for (let x = f.x + CELL; x < f.x + f.w; x += 80) { // 1970s carpet: rows of rings
+      if (x > d.x && x < d.x + d.w && y > d.y && y < d.y + d.h) continue;
+      dot(x, y, 30, '#5f2d35'); dot(x, y, 20, '#744033'); dot(x, y, 9, '#4a2333');
+    }
+  }
+  drawPit(beat);
+  for (const o of MAP.doors) {
+    if (!o.label) continue;
+    dot(o.x, o.y, 42, '#7fb06922');
+    ctx.save(); ctx.translate(o.lx, o.ly); ctx.rotate(o.turn || 0); words(o.label, 0, 0, 16, '#8dff9a'); ctx.restore();
+  }
+  for (const s of MAP.solids) {
+    if (s.kind === 'table') { dot(s.x + 40, s.y + 48, 39, '#0007'); dot(s.x + 40, s.y + 40, 39, '#80552f'); dot(s.x + 40, s.y + 36, 34, '#a06c3d'); beer(s.x + 30, s.y + 32, .7); beer(s.x + 52, s.y + 42, .7); continue; }
+    box(s.x, s.y + 8, s.w, s.h, 10, '#0007');
+    if (s.kind === 'dj') { // booth along the wall, facing the dance floor
+      const mid = s.y + s.h / 2, pulse = calm ? 0 : Math.sin(S.t * 12) * 2;
+      box(s.x, s.y, s.w, s.h, 10, '#d13b7f'); box(s.x + 12, s.y + 100, s.w - 24, s.h - 200, 8, '#8f2458');
+      for (const y of [s.y + 48, s.y + s.h - 48]) { box(s.x + 14, y - 40, s.w - 28, 80, 8, '#17131f'); dot(s.x + 60, y, 28 + pulse, '#3b3448'); dot(s.x + 60, y, 11, '#6b6180'); }
+      for (const y of [mid - 78, mid + 78]) { dot(s.x + 60, y, 30, '#17131f'); dot(s.x + 60, y, 10, '#ffd23f'); dot(s.x + 60, y, 3, '#17131f'); }
+      ctx.save(); ctx.translate(s.x + 60, mid); ctx.rotate(-Math.PI / 2); words('DJ', 0, 0, 34, '#fff'); ctx.restore();
+    }
+    if (s.kind === 'bar') { // the counter is on the side of the customers
+      box(s.x, s.y, s.w, s.h, 10, '#4a2c17'); box(s.x, s.up ? s.y : s.y + s.h - 34, s.w, 34, 10, '#b97a3e');
+      for (let x = 30; x < s.w; x += 46) beer(s.x + x, s.y + (s.up ? 58 : 24), .8);
+    }
+    if (s.kind === 'block') {
+      box(s.x, s.y, s.w, s.h, 6, '#241527'); ctx.save(); ctx.beginPath(); ctx.rect(s.x + 8, s.y + 8, s.w - 16, s.h - 16); ctx.clip();
+      ctx.strokeStyle = '#3a2440'; ctx.lineWidth = 10; ctx.beginPath(); for (let i = -s.h; i < s.w; i += 28) { ctx.moveTo(s.x + i, s.y + s.h); ctx.lineTo(s.x + i + s.h, s.y); } ctx.stroke(); ctx.restore();
+      ctx.strokeStyle = '#e2702f'; ctx.lineWidth = 4; ctx.strokeRect(s.x + 4, s.y + 4, s.w - 8, s.h - 8);
+    }
+  }
+  const ready = S.bar.ready <= 0, near = nearestPour(S.p);
+  for (const b of MAP.pours) {
+    ctx.setLineDash([9, 8]); ring(b.x, b.y, b.r - 8, 1, ready ? '#ffd23f' : '#ffffff30'); ctx.setLineDash([]);
+    if (ready) words(TEXT.bar, b.x, b.y, 15, '#ffd23f'); else words(Math.ceil(S.bar.ready), b.x, b.y, 18, '#ffffff80');
+    if (S.bar.pour && b === near) ring(b.x, b.y, b.r - 8, S.bar.pour / TUNE.beer.barPour, '#fff');
+  }
+}
+function drawPit(beat) { // the sunken dance floor and its stairs
+  const d = MAP.dance;
+  ctx.fillStyle = '#1b0b20'; ctx.fillRect(d.x, d.y, d.w, d.h);
   for (let y = 0; y < d.h; y += CELL) for (let x = 0; x < d.w; x += CELL) {
     const n = (x / CELL * 7 + y / CELL * 13 + beat * 5) % 17;
     ctx.fillStyle = n < 3 ? '#b04c2e' : n < 6 ? '#1f6863' : n < 8 ? '#932f63' : '#4b2140';
     ctx.fillRect(d.x + x + 1, d.y + y + 1, CELL - 2, CELL - 2);
   }
-  for (const o of MAP.doors) {
-    dot(o.x, o.y, 42, '#7fb06922');
-    ctx.save(); ctx.translate(o.lx, o.ly); ctx.rotate(o.turn || 0); words(o.label, 0, 0, 16, '#8dff9a'); ctx.restore();
-  }
-  for (const s of MAP.solids) {
-    if (s.kind === 'table') dot(s.x + 40, s.y + 48, 39, '#0007'); else box(s.x, s.y + 8, s.w, s.h, 10, '#0007');
-    if (s.kind === 'table') { dot(s.x + 40, s.y + 40, 39, '#80552f'); dot(s.x + 40, s.y + 36, 34, '#a06c3d'); }
-    if (s.kind === 'speaker') { box(s.x, s.y, s.w, s.h, 8, '#17131f'); dot(s.x + 40, s.y + 40, 26 + (calm ? 0 : Math.sin(S.t * 12) * 2), '#3b3448'); dot(s.x + 40, s.y + 40, 10, '#6b6180'); }
-    if (s.kind === 'dj') { box(s.x, s.y, s.w, s.h, 10, '#d13b7f'); dot(s.x + 60, s.y + 38, 26, '#17131f'); dot(s.x + 220, s.y + 38, 26, '#17131f'); words('DJ', s.x + 140, s.y + 40, 30, '#fff'); }
-    if (s.kind === 'bar') {
-      box(s.x, s.y, s.w, s.h, 10, '#4a2c17'); box(s.x, s.y, 44, s.h, 10, '#b97a3e');
-      for (let y = 30; y < s.h; y += 46) beer(s.x + 105, s.y + y, .8);
+  ctx.fillStyle = '#1b0b20'; ctx.fillRect(d.x, d.y, d.w, 24); // the face of the step, and the shadow it throws
+  ctx.fillStyle = '#0006'; ctx.fillRect(d.x, d.y + 24, d.w, 12); ctx.fillRect(d.x, d.y, 14, d.h); ctx.fillRect(d.x + d.w - 14, d.y, 14, d.h); ctx.fillRect(d.x, d.y + d.h - 8, d.w, 8);
+  ctx.lineCap = 'butt';
+  for (const e of EDGES) for (const [w, c] of [[9, '#2a1210'], [4, '#ffb04a']]) { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(e.x, e.y); ctx.lineTo(e.x + e.w, e.y + e.h); ctx.stroke(); }
+  for (const s of MAP.stairs) {
+    const down = s.y === d.y ? 1 : -1; // which way the steps go down
+    for (let i = 0; i < 5; i++) {
+      const y = s.y + down * (i * 14 - 14);
+      ctx.fillStyle = ['#c98a55', '#ad7143', '#925a37', '#77462e', '#5d3527'][i]; ctx.fillRect(s.x, Math.min(y, y + down * 14), s.w, 14);
+      ctx.fillStyle = '#ffe0a8'; ctx.fillRect(s.x, y + (down > 0 ? 11 : -14), s.w, 2.5);
     }
+    for (const x of [s.x, s.x + s.w - 6]) box(x, Math.min(s.y - down * 14, s.y + down * 56), 6, 70, 3, '#ffd23f');
   }
-  const b = MAP.pour, ready = S.bar.ready <= 0;
-  ctx.setLineDash([9, 8]); ring(b.x, b.y, b.r - 8, 1, ready ? '#ffd23f' : '#ffffff30'); ctx.setLineDash([]);
-  if (ready) words(TEXT.bar, b.x, b.y, 15, '#ffd23f'); else words(Math.ceil(S.bar.ready), b.x, b.y, 18, '#ffffff80');
-  if (S.bar.pour) ring(b.x, b.y, b.r - 8, S.bar.pour / TUNE.beer.barPour, '#fff');
 }
 function beer(x, y, k = 1) {
   ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
@@ -869,7 +988,7 @@ function drawLights() {
   const b = { x: d.x + d.w / 2, y: d.y + d.h / 2 };
   for (let i = 0; i < 42; i++) {
     const a = i * 2.4 + t * .22, r = 60 + (i * 53) % 330;
-    oval(b.x + Math.cos(a) * r, b.y + Math.sin(a) * r, 5, 3.5, '#cfe3ff');
+    oval(b.x + Math.cos(a) * r * 1.25, b.y + Math.sin(a) * r * .55, 5, 3.5, '#cfe3ff');
   }
   ctx.restore();
 }
@@ -882,13 +1001,10 @@ function drawPlant(o) {
   box(-13, -4, 26, 24, 5, '#d9743a'); box(-15, -7, 30, 8, 3, '#f0a05a');
   ctx.restore();
 }
-function drawSign() {
-  const g = MAP.sign;
-  ctx.save(); ctx.shadowColor = '#ff3d9a'; ctx.shadowBlur = 18 * view.dpr; words(g.text, g.x, g.y, 34, '#ffc2e0'); ctx.restore();
-}
 function drawBall() { // hangs above everyone, so keep it see-through
-  const b = MAP.ball;
-  ctx.save(); ctx.globalAlpha = .55; ctx.translate(b.x, b.y);
+  const b = MAP.ball, up = mode === 'ending' ? clamp(S.endT / 1.5, 0, 1) * 170 : 0; // pulled up at the end, to make room for the cake
+  const near = clamp((Math.hypot(S.p.x - b.x, S.p.y - 10 - b.y) - 30) / 50, 0, 1); // fainter when she is under it
+  ctx.save(); ctx.globalAlpha = up ? .55 : .2 + .35 * near; ctx.translate(b.x, b.y - up);
   dot(0, 0, 24, '#8d97b5');
   for (let y = -18; y <= 18; y += 9) for (let x = -18; x <= 18; x += 9) {
     if (x * x + y * y > 430) continue;
@@ -1282,7 +1398,7 @@ function draw() {
   ctx.fillStyle = '#0c0616'; ctx.fillRect(0, 0, w, h);
   // Follow the player, stopping at the walls when the room is bigger than the screen
   const hw = w / scale / 2, hh = h / scale / 2;
-  let camX = hw * 2 > W ? W / 2 : clamp(p.x, hw, W - hw), camY = hh * 2 > H ? H / 2 : clamp(p.y, hh - 75, H - hh); // extra room at the top so the health bar does not cover the sign
+  let camX = hw * 2 > W ? W / 2 : clamp(p.x, hw, W - hw), camY = hh * 2 > H ? H / 2 : clamp(p.y, hh - 75, H - hh); // extra room at the top so the health bar does not cover the room
   if (party) { camX = lerp(camX, CAKE.x, party); camY = lerp(camY, CAKE.y + (PARTY.top + PARTY.bottom) / 2 + (h / 2 - 14 - free / 2) / scale, party); }
   ctx.save();
   ctx.translate(w / 2, h / 2);
@@ -1295,8 +1411,11 @@ function draw() {
   const cast = [...S.zombies.map(z => [z.y, drawZombie, z]), [p.y, drawGirl, p], ...S.cats.map(c => [c.y, drawCat, c]), ...MAP.plants.map(o => [o.y, drawPlant, o])];
   if (mode === 'ending') cast.push([CAKE.y, drawCake]);
   cast.sort((a, b) => a[0] - b[0]);
-  for (const [, fn, o] of cast) fn(o);
-  drawLights(); drawSign(); drawBall();
+  for (const [, fn, o] of cast) {
+    const up = o?.hop > 0 ? Math.sin(o.hop / HOP * Math.PI) * 18 : 0; // jumping down to the dance floor
+    if (up) { ctx.save(); ctx.translate(0, -up); fn(o); ctx.restore(); } else fn(o);
+  }
+  drawLights(); drawBall();
   if (mode !== 'ending') { // which way she is facing
     ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.aim); ctx.fillStyle = S.target ? '#ffd23f' : '#ffffff59'; // bright when she has someone to hit
     ctx.beginPath(); ctx.moveTo(44, 0); ctx.lineTo(31, -8); ctx.lineTo(35, 0); ctx.lineTo(31, 8); ctx.fill(); ctx.restore();
@@ -1466,6 +1585,7 @@ const VOICE = { scratch: 640, fetch: 500, lure: 400 }; // Gloria high, Yisus mid
 const run = (t, notes, gap, o) => notes.forEach((n, i) => tone(t + i * gap, { f: hz(n), ...o }));
 const EFFECTS = {
   toss: t => hiss(t, { f: 1400, to: 4200, kind: 'bandpass', q: 1, d: .12, v: .5 }),
+  hop: t => { tone(t, { f: 300, to: 620, type: 'sine', d: .13, v: .35 }); tone(t + .26, { f: 150, to: 60, type: 'sine', d: .1, v: .5 }); },
   hit: t => { tone(t, { f: 1900 + Math.random() * 500, type: 'triangle', d: .08, v: .3 }); tone(t, { f: 260, to: 90, type: 'sine', d: .08, v: .4 }); },
   reject: t => { const n = 62 + Math.floor(Math.random() * 4); tone(t, { f: hz(n), to: hz(n - 2), d: .12, v: .17, cut: 2200 }); tone(t + .12, { f: hz(n - 5), to: hz(n - 12), d: .24, v: .17, cut: 2000 }); },
   claw: t => { for (const i of [0, .035, .07]) hiss(t + i, { f: 5200, to: 2200, kind: 'bandpass', q: 1.4, d: .08, v: .7 }); },
