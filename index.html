@@ -33,7 +33,10 @@
   .bar i { display: block; height: 100%; width: 100%; border-radius: 7px; background: #ff4f79; }
   #clock { font-size: 24px; font-weight: 800; font-variant-numeric: tabular-nums; text-shadow: 0 2px 6px #000; }
   #kills { font-weight: 700; text-shadow: 0 2px 6px #000; min-width: 70px; text-align: right; }
-  #tipsy { margin-top: 8px; font-size: 18px; height: 24px; }
+  #low { display: flex; align-items: center; gap: 8px; margin-top: 8px; height: 26px; }
+  #cats { flex: none; padding: 2px 10px 2px 7px; border-radius: 999px; background: #2a1238cc; font-size: 15px; line-height: 22px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  #cats.all { background: #ffd23f; color: #120a1f; }
+  #tipsy { font-size: 18px; white-space: nowrap; }
   #toast { position: absolute; top: 24%; left: 16px; right: 16px; text-align: center; font-size: 21px; font-weight: 800;
     text-shadow: 0 2px 8px #000; opacity: 0; transition: opacity .3s; }
   #screen { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -64,6 +67,7 @@
   #screen.party { justify-content: flex-end; padding-bottom: calc(36px + env(safe-area-inset-bottom));
     background: linear-gradient(to top, #120a1ff5 var(--text, 44%), #120a1f00 calc(var(--text, 44%) + 44px)); } /* --text: height of the message */
   #screen.party h1 { font-size: clamp(28px, 8.5vw, 48px); }
+  @media (max-height: 420px) { #screen.sad { gap: 6px; padding-bottom: calc(14px + env(safe-area-inset-bottom)); } #screen.sad h1 { font-size: 26px; } #screen.sad p { max-width: 660px; font-size: 14px; line-height: 1.35; } #screen.sad #buttons { margin-top: 2px; } #screen.sad button { font-size: 17px; padding: 8px 30px; } } /* phone on its side: leave room for the cake */
   #blast { position: absolute; right: 18px; bottom: calc(24px + env(safe-area-inset-bottom)); width: 78px; height: 78px; border: 0; padding: 6px;
     border-radius: 50%; pointer-events: auto; touch-action: none; cursor: pointer; opacity: .6;
     background: conic-gradient(#ff3d9a var(--full, 0deg), #ffffff30 0); }
@@ -90,7 +94,7 @@
   <div class="row"><div class="bar"><i id="hp"></i></div><div id="clock"></div><div id="kills"></div></div>
   <div class="xp"><i id="xp"></i></div>
   <div id="boss"><span id="bossname"></span><div class="bar"><i id="bosshp"></i></div></div>
-  <div id="tipsy"></div>
+  <div id="low"><div id="cats"></div><div id="tipsy"></div></div>
   <div id="toast"></div>
   <button id="blast" aria-label="Destello disco"><span>✨</span></button>
 </div>
@@ -102,8 +106,8 @@
 <script>
 'use strict';
 
-const RELEASE = '1.2'; // the version people see, on the pause screen. One more minor per upload; 2.0 only when Jesus says so
-const VERSION = '20261230121516'; // stamped by herramientas/pack.sh on every build. The update check compares this one, so keep it a plain number: published copies look for it
+const RELEASE = '1.3'; // the version people see, on the pause screen. One more minor per upload; 2.0 only when Jesus says so
+const VERSION = '20261230125104'; // stamped by herramientas/pack.sh on every build. The update check compares this one, so keep it a plain number: published copies look for it
 
 // ---------- Personal bits ----------
 const AUTHOR = { name: 'Jesus Vazquez', link: 'https://es.linkedin.com/in/jesusvazqueznavarro' }; // link: LinkedIn address; empty shows the name without a link
@@ -131,6 +135,7 @@ const TEXT = {
   kingTitle: '¡El Rey del ligoteo ha pillado a Pauli!', kingOut: 'Pauli y el Rey del ligoteo han pasado la noche juntos... Él no ha parado de hablar de sus bíceps hasta el mediodía.\n\nY ahora le toca el paseo de la vergüenza de vuelta a casa. Quizás la próxima noche pueda bailar tranquila.\n\nPista: después de cada ataque, el Rey se queda quieto un momento.',
   pickTitle: '¡Pauli sube de nivel!', pickBody: 'Elige una mejora para ella', confirm: 'Confirmar',
   birthday: n => `¡Feliz cumpleaños, ${n}!`, stats: k => `Pauli ha dado calabazas a ${k} ${k === 1 ? 'pesado' : 'pesados'}. ¡Por fin puede bailar!`,
+  sadTitle: 'Un cumpleaños triste...', sad: (gone, all) => `Pauli ha podido con el Rey del Ligoteo, pero no ha podido celebrar su cumpleaños con ${all ? '' : 'todos '}sus amigos gatunos.\n${gone.length > 1 ? 'Faltan' : 'Falta'} ${gone.join(', ').replace(/, ([^,]*)$/, ' y $1')}.\n\nPista: los tres gatos tienen que estar con ella cuando caiga el Rey.`,
   bar: 'CAÑA', meow: '¡MIAU!',
 };
 const LINES = {
@@ -324,7 +329,7 @@ function reset() {
     t: 0, kills: 0, spawnIn: 1, fireIn: 0, tipsy: 0, jager: 0, wasDrunk: false, lastHour: false,
     p: { ...MAP.start, low: inPit(MAP.start), hop: 0, r: 13, hp: TUNE.player.hp, hurt: 0, safe: 0, aim: Math.PI / 2, face: 1, step: 0 },
     zombies: [], caps: [], shots: [], beers: [], fx: [],
-    xp: 0, level: 0, picks: 0, up: {}, splashIn: 0, bouncer: null, king: null, decoy: null, won: false, endT: 0, told: false, sayIn: 2, said: [], charge: 0, blastHint: false, target: null, revived: 0,
+    xp: 0, level: 0, picks: 0, up: {}, splashIn: 0, bouncer: null, king: null, decoy: null, won: false, gone: [], endT: 0, told: false, sayIn: 2, said: [], charge: 0, blastHint: false, target: null, revived: 0,
     bar: { ready: 0, pour: 0 },
     cats: CATS.map(c => ({ ...c, here: false, free: false, rescue: 0, cd: 0, lure: 0, carry: false, lives: TUNE.cat.lives, safe: 0, dead: false, face: 1, step: 0 })),
     flowIn: 0,
@@ -454,6 +459,7 @@ const pick = list => list[Math.floor(Math.random() * list.length)];
 const lv = id => S.up[id] || 0;
 const xpNeeded = () => TUNE.xp.first + TUNE.xp.more * S.level;
 const maxHp = () => TUNE.player.hp + 20 * lv('heart');
+const withHer = c => c.free && !c.dead; // rescued and alive: what the counter shows, and what decides the ending
 const catPower = () => 1 + .35 * lv('cats');
 function wavePart() {
   if (S.t >= TUNE.night) return 'boss';
@@ -816,8 +822,9 @@ function moveFx(dt) {
   S.fx = S.fx.filter(f => f.life > 0);
 }
 
-// ---------- Birthday ending: lights on, cake, cats, message ----------
+// ---------- Birthday ending: lights on, cake, cats, message. If a cat is missing it is a sad one: dim lights, no confetti, slow music ----------
 const CAKE = { x: 880, y: 850 };
+const sadEnd = () => mode === 'ending' && S.gone.length > 0;
 const PARTY = { cats: [[-72, 6], [74, 10], [-54, -44]], top: -130, bottom: 24, side: 100 }; // Gloria, Yisus and Varo around the cake, and the space the whole scene needs
 function startEnding() {
   mode = 'ending'; releaseStick();
@@ -825,7 +832,8 @@ function startEnding() {
   for (const z of S.zombies) puff(z.x, z.y, z.color, 8);
   Object.assign(S, { zombies: [], shots: [], caps: [], beers: [] });
   S.p.hurt = 0; S.p.safe = 0; // or she would keep blinking all the way to the cake
-  for (const c of S.cats) Object.assign(c, { here: true, free: true, carry: false, dead: false, safe: 0, lives: TUNE.cat.lives });
+  S.gone = S.cats.filter(c => !withHer(c)).map(c => c.name);
+  for (const c of S.cats) if (withHer(c)) Object.assign(c, { carry: false, lure: 0, safe: 0 }); else c.here = false;
   $('hud').style.display = 'none';
   showBirthday(); $('screen').style.display = 'none'; // only to measure it; it appears once the cake has had its moment
 }
@@ -838,18 +846,21 @@ function updateEnding(dt) {
     o.face = Math.abs(x - o.x) > 3 ? Math.sign(x - o.x) : o.face;
     o.x += (x - o.x) / d * m; o.y += (y - o.y) / d * m; o.step += dt * 11;
   };
-  walk(S.p, CAKE.x, CAKE.y - 72, 260);
-  S.cats.forEach((c, i) => walk(c, CAKE.x + PARTY.cats[i][0], CAKE.y + PARTY.cats[i][1], 300));
-  if (S.endT > .6 && Math.random() < dt * 5) {
+  const sad = sadEnd();
+  walk(S.p, CAKE.x, CAKE.y - 72, sad ? 150 : 260);
+  S.cats.forEach((c, i) => walk(c, CAKE.x + PARTY.cats[i][0], CAKE.y + PARTY.cats[i][1], sad ? 170 : 300));
+  if (!sad && S.endT > .6 && Math.random() < dt * 5) {
     puff(CAKE.x + (Math.random() - .5) * 340, CAKE.y - 120 - Math.random() * 190, ['#ff3d9a', '#ffd23f', '#2bd4c0', '#ff8a2b'][Math.floor(Math.random() * 4)], 16);
   }
   moveFx(dt);
-  if (S.endT > 3 && !S.told) {
+  if (S.endT > (sad ? 4.5 : 3) && !S.told) {
     S.told = true; showBirthday();
   }
 }
 function showBirthday() {
-  show(TEXT.birthday(PERSONAL.name), [PERSONAL.message, TEXT.stats(S.kills)].filter(Boolean).join('\n\n'), [{ text: TEXT.again, run: play }], 'party');
+  const again = [{ text: TEXT.again, run: play }];
+  if (S.gone.length) show(TEXT.sadTitle, TEXT.sad(S.gone, S.gone.length === S.cats.length), again, 'party sad');
+  else show(TEXT.birthday(PERSONAL.name), [PERSONAL.message, TEXT.stats(S.kills)].filter(Boolean).join('\n\n'), again, 'party');
   measureBirthday();
 }
 function measureBirthday() { // where the message starts, so the camera can fit the party above it
@@ -868,7 +879,7 @@ function words(text, x, y, size, color) {
 }
 
 function drawRoom() {
-  const d = MAP.dance, beat = Math.floor(S.t * 2);
+  const d = MAP.dance, beat = Math.floor(S.t * (sadEnd() ? .5 : 2));
   box(0, 0, W, H, 0, '#0c0616');
   for (const [i, c] of ['#8a3b2a', '#f0a830', '#e2702f'].entries()) for (const f of MAP.floors) { // striped skirting along the walls
     const m = 15 - i * 5; ctx.fillStyle = f.kind ? ['#3a1a6b', '#a43dff', '#ff4a5e'][i] : c; ctx.fillRect(f.x - m, f.y - m, f.w + m * 2, f.h + m * 2);
@@ -966,25 +977,28 @@ function drawLights() {
     x: d.x + d.w / 2 + Math.sin(t * .7 + i * 1.6) * d.w * .42,
     y: d.y + d.h / 2 + Math.cos(t * .5 + i * 2.3) * d.h * .42 })).concat(MAP.lamps);
 
+  const off = sadEnd() ? clamp(S.endT / 2, 0, 1) : 0; // the club lights go out in the sad ending
   shadeCtx.globalCompositeOperation = 'source-over';
   shadeCtx.clearRect(0, 0, shade.width, shade.height);
-  shadeCtx.fillStyle = S.lastHour ? '#1d0412a8' : '#07031299';
+  shadeCtx.fillStyle = sadEnd() ? `rgba(7,3,18,${lerp(.6, .84, off)})` : S.lastHour ? '#1d0412a8' : '#07031299';
   shadeCtx.fillRect(0, 0, shade.width, shade.height);
   shadeCtx.globalCompositeOperation = 'destination-out';
   const cut = (x, y, r) => shadeCtx.drawImage(glow('#ffffff'), (x - r) / SHADE, (y - r) / SHADE, r * 2 / SHADE, r * 2 / SHADE);
-  for (const l of lights) cut(l.x, l.y, l.r);
-  cut(S.p.x, S.p.y, 230); // she can always see what is coming
+  if (off < 1) for (const l of lights) cut(l.x, l.y, l.r * (1 - off));
+  cut(S.p.x, S.p.y, lerp(230, 90, off)); // she can always see what is coming
   for (const c of S.cats) if (c.here && !c.dead) cut(c.x, c.y, 110);
+  if (sadEnd()) cut(CAKE.x, CAKE.y - 35, 175 * off); // only the candles are left
   for (const z of S.zombies) if (z.boss) cut(z.x, z.y, 170);
   for (const b of S.beers) cut(b.x, b.y, 60);
-  ctx.globalAlpha = mode === 'ending' ? clamp(1 - S.endT, 0, 1) : 1; // the lights come on at the end
+  ctx.globalAlpha = mode === 'ending' && !sadEnd() ? clamp(1 - S.endT, 0, 1) : 1; // the lights come on at the end
   ctx.drawImage(shade, 0, 0, W, H);
   ctx.globalAlpha = 1;
 
   ctx.save(); ctx.globalCompositeOperation = 'lighter';
-  ctx.globalAlpha = .26;
+  const dim = 1 - .85 * off;
+  ctx.globalAlpha = .26 * dim;
   for (const l of lights) ctx.drawImage(glow(l.color), l.x - l.r, l.y - l.r, l.r * 2, l.r * 2);
-  ctx.globalAlpha = .4; // disco ball reflections drifting around the floor
+  ctx.globalAlpha = .4 * dim; // disco ball reflections drifting around the floor
   const b = { x: d.x + d.w / 2, y: d.y + d.h / 2 };
   for (let i = 0; i < 42; i++) {
     const a = i * 2.4 + t * .22, r = 60 + (i * 53) % 330;
@@ -1088,8 +1102,8 @@ function peace(g, x, y) { // V sign with red nails
 }
 function drawGirl(p) {
   if (p.safe > 0 && Math.floor(p.safe * 8) % 2) return;
-  const P = PAULI, g = ctx, party = mode === 'ending', walk = Math.sin(p.step), bob = p.step ? Math.abs(walk) * 2.5 : Math.sin(S.t * 3) * .5;
-  const mood = party ? 'party' : p.hurt > 0 ? 'hurt' : drunkness() ? 'tipsy' : 'happy', toss = clamp((p.toss || 0) / .18, 0, 1);
+  const P = PAULI, g = ctx, sad = sadEnd(), party = mode === 'ending' && !sad, walk = Math.sin(p.step), bob = p.step ? Math.abs(walk) * 2.5 : Math.sin(S.t * 3) * .5;
+  const mood = party ? 'party' : sad ? 'sad' : p.hurt > 0 ? 'hurt' : drunkness() ? 'tipsy' : 'happy', toss = clamp((p.toss || 0) / .18, 0, 1);
   const dress = p.hurt > 0 ? '#ffd5de' : P.dress, sway = walk * 1.6;
   g.save(); g.translate(p.x, p.y); oval(0, 16, 14, 5, '#0006'); g.scale(p.face, 1);
   g.save(); g.translate(-.5, -19.5 - bob); pauliBackHair(g, sway, '#ffe9c9'); g.restore(); // a light edge, so she never gets lost in the crowd
@@ -1115,8 +1129,11 @@ function drawGirl(p) {
   };
   const over = party || toss > 0 && Math.sin(p.aim) < -.2; // a raised arm goes in front of her hair
   if (!over) nearArm();
-  g.save(); g.translate(-.5, -19.5); g.rotate(party ? Math.sin(S.t * 5) * .06 : mood === 'tipsy' ? Math.sin(S.t * 3) * .12 : walk * .03);
-  pauliHead(g, mood, party ? .3 : 1.3);
+  g.save(); g.translate(-.5, -19.5); g.rotate(party ? Math.sin(S.t * 5) * .06 : mood === 'tipsy' ? Math.sin(S.t * 3) * .12 : sad ? .1 : walk * .03);
+  pauliHead(g, mood, party || sad ? .3 : 1.3);
+  if (sad) for (const [x, o] of [[-5, 0], [5.6, .5]]) { // tears
+    const k = (S.t * .55 + o) % 1; g.globalAlpha = Math.min(1, (1 - k) * 3); shape(g, `M${x} ${2.6 + k * 8}q2 2.8 0 3.8q-2-1 0-3.8Z`, '#8fd8ff', '#3d8fc4', .5); g.globalAlpha = 1;
+  }
   g.restore(); if (over) nearArm();
   g.restore();
 }
@@ -1365,14 +1382,14 @@ function catBody(g, c, pose) { // facing right, feet at y = 10
 function drawCat(c) {
   if (!c.here || c.dead || (c.safe > TUNE.cat.safe - 1.5 && Math.floor(c.safe * 10) % 2)) return;
   if (c.step !== c.stepSeen) { c.stepSeen = c.step; c.movedAt = S.t; }
-  const party = mode === 'ending', moving = S.t - (c.movedAt ?? -1) < .12, strike = c.kind === 'scratch' && c.free && !party && c.cd > TUNE.cat.scratchEvery - .22;
+  const sad = sadEnd(), party = mode === 'ending', moving = S.t - (c.movedAt ?? -1) < .12, strike = c.kind === 'scratch' && c.free && !party && c.cd > TUNE.cat.scratchEvery - .22;
   const pose = !c.free ? 'sit' : strike ? 'pounce' : moving ? 'run' : 'sit';
   ctx.save(); ctx.translate(c.x, c.y);
   if (!c.free) { box(-25, -26, 50, 46, 5, '#4a2c17'); box(-21, -22, 42, 38, 3, '#2a1710'); }
   oval(0, 10, 12, 3.6, '#0006');
   ctx.save(); if (c.free) ctx.scale(c.face * 1.08, 1.08);
   if (pose === 'run') ctx.translate(0, -Math.abs(Math.sin(c.step)) * 2.5);
-  catBody(ctx, c, pose); catHead(ctx, c, !c.free ? 'sad' : strike ? 'attack' : party || S.decoy === c ? 'happy' : 'calm');
+  catBody(ctx, c, pose); catHead(ctx, c, !c.free || sad ? 'sad' : strike ? 'attack' : party || S.decoy === c ? 'happy' : 'calm');
   ctx.restore();
   if (!c.free) { // wooden crate with bars
     for (const x of [-14, -5, 5, 14]) { shape(ctx, `M${x}-22V16`, null, PAULI.line, 4); shape(ctx, `M${x}-22V16`, null, '#d9b382', 2.2); }
@@ -1458,7 +1475,7 @@ function draw() {
   if (p.hurt > 0) { ctx.fillStyle = `rgba(255,40,80,${p.hurt * .8})`; ctx.fillRect(0, 0, w, h); }
   if (stick.id !== null && mode === 'play') { dot(stick.ox, stick.oy, STICK_R, '#ffffff1c'); dot(stick.ox + stick.x * STICK_R, stick.oy + stick.y * STICK_R, 24, '#ffffff55'); }
 
-  if (mode === 'ending') drawConfetti(w, h);
+  if (mode === 'ending' && !sadEnd()) drawConfetti(w, h);
 
   const boss = S.zombies.filter(z => z.boss).pop();
   $('boss').style.display = boss ? 'block' : 'none';
@@ -1469,6 +1486,8 @@ function draw() {
   $('hp').style.width = clamp(p.hp / maxHp(), 0, 1) * 100 + '%';
   $('clock').textContent = clockText();
   $('kills').textContent = '🎃 ' + S.kills;
+  const mates = S.cats.filter(withHer).length;
+  $('cats').textContent = `🐱 ${mates}/${S.cats.length}`; $('cats').classList.toggle('all', mates === S.cats.length);
   $('tipsy').textContent = '🍺'.repeat(Math.ceil(S.tipsy)) + (S.jager > 0 ? ' 🥃' : '') + (drunk ? ' 🥴' : '');
 }
 
@@ -1618,10 +1637,20 @@ const SONGS = {
   night: { bpm: 120, chords: [[45, 0, 3, 7, 10], [45, 0, 3, 7, 10], [41, 0, 4, 7, 11], [43, 0, 4, 7, 9], [45, 0, 3, 7, 10], [48, 0, 4, 7, 11], [41, 0, 4, 7, 11], [40, 0, 4, 7, 10]],
     hook: { 0: 76, 3: 79, 6: 81, 10: 79, 12: 76, 16: 74, 19: 76, 22: 72, 26: 74, 28: 69, 32: 72, 35: 76, 38: 81, 42: 79, 44: 76, 48: 80, 51: 76, 54: 74, 56: 71 } },
   boss: { bpm: 136, chords: [[45, 0, 3, 7, 10], [46, 0, 4, 7, 9], [45, 0, 3, 7, 10], [44, 0, 3, 6, 9]], hook: { 0: 69, 2: 69, 4: 72, 6: 69, 10: 75, 12: 74, 16: 70, 18: 70, 20: 74, 22: 70, 26: 77, 28: 75, 32: 69, 34: 69, 36: 72, 38: 69, 42: 76, 44: 75, 48: 80, 52: 77, 56: 74, 60: 71 } },
+  sad: { bpm: 72, chords: [[41, 0, 3, 7, 12], [37, 0, 4, 7, 11], [44, 0, 4, 7, 12], [36, 0, 4, 7, 10]], hook: { 0: 72, 6: 75, 8: 77, 16: 75, 22: 73, 24: 68, 32: 72, 38: 70, 40: 68, 48: 67, 56: 64 } },
   party: { bpm: 124, chords: [[48, 0, 4, 7, 11], [45, 0, 3, 7, 10], [41, 0, 4, 7, 11], [43, 0, 4, 7, 10]], hook: { 0: 79, 3: 76, 6: 79, 10: 84, 14: 83, 16: 81, 19: 79, 22: 76, 26: 72, 32: 77, 35: 81, 38: 84, 42: 81, 48: 83, 51: 79, 54: 74, 58: 79 } },
 };
 const BIRTHDAY = [[60, 3], [60, 1], [62, 4], [60, 4], [65, 4], [64, 8], [60, 3], [60, 1], [62, 4], [60, 4], [67, 4], [65, 8], [60, 3], [60, 1], [72, 4], [69, 4], [65, 4], [64, 4], [62, 4], [70, 3], [70, 1], [69, 4], [65, 4], [67, 4], [65, 12]];
 const BIRTHDAY_CHORDS = [[53, 57, 60], [52, 55, 60], [52, 55, 60], [53, 57, 60], [53, 57, 60], [53, 58, 62], [53, 57, 60], [53, 57, 60]];
+const MINOR = { 52: 51, 57: 56, 62: 61, 64: 63, 69: 68 }; // the same song turned sad
+function playSadBirthday(t, step = .2) { // slow, like a music box, over long quiet chords
+  let at = t; const bus = beat.voice = ac.createGain(), low = n => MINOR[n] ?? n; bus.connect(out.music);
+  for (const [n, len] of BIRTHDAY) { const d = Math.max(.6, len * step * 1.5); tone(at, { f: hz(low(n) + 12), type: 'triangle', d, v: .34, a: .012, bus }); tone(at, { f: hz(low(n) + 24), type: 'sine', d: d * .7, v: .07, bus }); at += len * step; }
+  BIRTHDAY_CHORDS.forEach((c, i) => { const b = t + (4 + i * 12) * step;
+    tone(b, { f: hz(low(c[0]) - 12), type: 'triangle', d: 12 * step, v: .4, a: .05, bus });
+    c.forEach((n, k) => tone(b + k * .05, { f: hz(low(n)), type: 'sawtooth', d: 12 * step, v: .1, a: .3, cut: 900, bus })); });
+  return at;
+}
 function playBirthday(t, step = .125) { // returns when it ends
   let at = t; const bus = beat.voice = ac.createGain(); bus.connect(out.music);
   for (const [n, len] of BIRTHDAY) { const o = { d: Math.max(.16, len * step * .95), bus }; tone(at, { f: hz(n + 12), v: .24, cut: 3800, ...o }); tone(at, { f: hz(n), type: 'triangle', v: .3, ...o }); at += len * step; }
@@ -1632,6 +1661,12 @@ function playBirthday(t, step = .125) { // returns when it ends
 }
 function musicStep(name, i, t, power, bend) { // power: 0 calm, 1 normal, 2 everything
   const song = SONGS[name], bus = out.music, bar = Math.floor(i / 16) % song.chords.length, s = i % 16, [root, ...chord] = song.chords[bar];
+  if (name === 'sad') { // no drums: a soft bass, a slow arpeggio and a few high notes
+    if (s === 0) tone(t, { f: hz(root), type: 'triangle', d: 3, v: .42, a: .05, bus });
+    if (s % 2 === 0) tone(t, { f: hz(root + 12 + chord[[0, 1, 2, 3, 2, 1, 2, 1][s / 2]]), type: 'triangle', d: .9, v: .17, a: .01, bus });
+    if (song.hook[i % 64]) tone(t, { f: hz(song.hook[i % 64]), type: 'triangle', d: 1.5, v: .25, a: .015, bus });
+    return;
+  }
   if (s % 4 === 0) { tone(t, { f: 170, to: 48, type: 'sine', d: .2, v: .62, bus }); hiss(t, { f: 2000, d: .02, v: .3, bus }); }
   if (s === 4 || s === 12) for (const k of [0, .012]) hiss(t + k, { f: 1700, kind: 'bandpass', q: .9, d: .13, v: power ? .42 : .2, bus });
   if (s % 4 === 2) hiss(t, { f: 7500, d: .11, v: .2, bus }); else if (power > 1 || power && s % 2 === 0) hiss(t, { f: 9000, d: .035, v: .1, bus });
@@ -1647,8 +1682,8 @@ function musicTick() {
   const now = ac.currentTime, playing = mode === 'play' || mode === 'ending', drunk = mode === 'play' ? drunkness() : 0;
   out.door.frequency.setTargetAtTime(!playing ? 700 : drunk ? 1800 : 18000, now, .15);
   if (mode !== 'ending' && beat.sang) { beat.sang = false; beat.voice.disconnect(); beat.next = now + .06; } // a new game cuts the birthday song
-  if (mode === 'ending' && !beat.sang) { beat.sang = true; beat.next = playBirthday(now + .5) + .1; beat.i = 0; beat.song = 'party'; }
-  const song = mode === 'ending' ? 'party' : S.king && !S.won ? 'boss' : 'night';
+  if (mode === 'ending' && !beat.sang) { beat.sang = true; beat.next = (sadEnd() ? playSadBirthday(now + 1.4) + 1.2 : playBirthday(now + .5) + .1); beat.i = 0; beat.song = sadEnd() ? 'sad' : 'party'; }
+  const song = mode === 'ending' ? sadEnd() ? 'sad' : 'party' : S.king && !S.won ? 'boss' : 'night';
   if (song !== beat.song) { beat.song = song; beat.i = 0; }
   if (beat.next < now) beat.next = now + .06;
   const part = wavePart(), power = !playing ? 1 : mode === 'ending' || part === 'boss' || part === 'rush' || S.bouncer && S.zombies.some(z => z.boss) ? 2 : part === 'calm' || S.t < 8 ? 0 : 1;
@@ -1687,8 +1722,8 @@ function frame(now) {
 }
 reset();
 show(TEXT.title, TEXT.intro, [{ text: TEXT.play, run: play }], '', 'happy');
-// Shortcuts for checking the game: open index.html#ending, index.html#portero or index.html#boss
-if (location.hash === '#ending') { resume(); startEnding(); $('screen').style.display = 'none'; }
+// Shortcuts for checking the game: open index.html#ending, index.html#triste (one cat missing), index.html#portero or index.html#boss
+if (location.hash === '#ending' || location.hash === '#triste') { resume(); for (const c of S.cats) c.here = c.free = location.hash === '#ending' || c.name !== 'Varo'; startEnding(); $('screen').style.display = 'none'; }
 if (location.hash === '#boss') {
   play(); S.t = TUNE.night - 1; S.bouncer = {}; S.level = 11;
   for (const c of S.cats) Object.assign(c, { here: true, free: true, x: S.p.x, y: S.p.y });
